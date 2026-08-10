@@ -1,6 +1,24 @@
-tests/__pycache__
-core/__pycache__
-cli/__pycache__
-api/__pycache__
-api/routers/__pycache__
-api/workers/__pycache__
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# databases / artifacts
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+trace.json
+
+# node / web
+web/node_modules/
+web/dist/
+web/.vite/
+
+# tooling
+.pytest_cache/
+.ruff_cache/
+.vscode/
+.idea/

@@ -172,6 +172,8 @@ def test_org_isolation_between_tenants(client):
     assert client.get("/api/v1/runs", headers=_auth_headers(t2)).json()["total"] == 0
     assert client.delete(f"/api/v1/runs/{run_id}", headers=_auth_headers(t2)).status_code == 404
 
+    _wait_terminal(client, run_id, _auth_headers(t1))
+
 
 def test_api_key_auth_and_revocation(client):
     token = client.post("/api/v1/auth/signup", json={
@@ -188,6 +190,7 @@ def test_api_key_auth_and_revocation(client):
     r = client.post("/api/v1/runs", json={"task": "Should we expand into the EU market?", "max_iterations": 3},
                     headers={"Authorization": f"Bearer {key}"})
     assert r.status_code == 201
+    _wait_terminal(client, r.json()["run_id"], {"Authorization": f"Bearer {key}"})
 
     # revoke, then it must fail
     key_id = created.json()["id"]
@@ -216,6 +219,8 @@ def test_input_validation_and_concurrency_cap(client):
     r2 = client.post("/api/v1/runs", json={"task": "Second task should hit the concurrency cap", "max_iterations": 3}, headers=h)
     assert r2.status_code == 429, r2.text
 
+    _wait_terminal(client, r1.json()["run_id"], h)
+
 
 def test_cancel_run(client):
     token = client.post("/api/v1/auth/signup", json={
@@ -240,6 +245,14 @@ def test_cancel_run(client):
     assert c.status_code == 202
     detail2 = client.get(f"/api/v1/runs/{run2}", headers=h).json()
     assert detail2["status"] == "cancelled"
+    # let the worker finalize (set finished_at) so no thread leaks into the next test
+    deadline = time.time() + 5.0
+    while time.time() < deadline:
+        detail2 = client.get(f"/api/v1/runs/{run2}", headers=h).json()
+        if detail2.get("finished_at"):
+            break
+        time.sleep(0.1)
+    assert detail2.get("finished_at")
 
 
 def test_org_invite_flow(client):
@@ -264,6 +277,7 @@ def test_org_invite_flow(client):
     r = client.post("/api/v1/runs", json={"task": "Should we expand into the EU market?", "max_iterations": 3},
                     headers=_auth_headers(member_token))
     assert r.status_code == 201
+    _wait_terminal(client, r.json()["run_id"], _auth_headers(member_token))
 
 
 def test_usage_summary(client):
