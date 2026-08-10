@@ -16,6 +16,10 @@ trace.json
 web/node_modules/
 web/dist/
 web/.vite/
+web/.next/
+web/*.tsbuildinfo
+web/.env.local
+.env.local
 
 # tooling
 .pytest_cache/

@@ -1,0 +1,73 @@
+import { OrgAdminPanel } from "@/components/OrgAdminPanel";
+import { StatusBadge } from "@/components/StatusBadge";
+import { ApiError, fetchApiKeys, fetchInvites, fetchOrg } from "@/lib/server";
+
+export const dynamic = "force-dynamic";
+
+export default async function OrgPage() {
+  let org;
+  let invites;
+  let keys;
+  let forbidden = false;
+
+  try {
+    [org, invites, keys] = await Promise.all([fetchOrg(), fetchInvites(), fetchApiKeys()]);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 403) forbidden = true;
+    else throw err;
+  }
+
+  if (forbidden) {
+    return (
+      <div className="page">
+        <header className="page-head">
+          <h1>Organization</h1>
+        </header>
+        <section className="card">
+          <p className="empty">This area is restricted to organization administrators.</p>
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <div className="page">
+      <header className="page-head">
+        <div>
+          <h1>Organization</h1>
+          <p className="sub">Settings, members, invites, and API keys.</p>
+        </div>
+      </header>
+
+      <OrgAdminPanel org={org} invites={invites} keys={keys} />
+
+      <section className="card">
+        <div className="card-head">
+          <h2>Members</h2>
+        </div>
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Joined</th>
+            </tr>
+          </thead>
+          <tbody>
+            {org.members.map((m) => (
+              <tr key={m.id}>
+                <td>{m.name}</td>
+                <td className="mono">{m.email}</td>
+                <td>
+                  <StatusBadge status={m.role} />
+                </td>
+                <td className="muted">{new Date(m.created_at).toLocaleDateString()}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  );
+}
