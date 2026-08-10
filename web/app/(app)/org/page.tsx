@@ -33,6 +33,7 @@ export default async function OrgPage() {
     <div className="page">
       <header className="page-head">
         <div>
+          <div className="page-eyebrow">Administration</div>
           <h1>Organization</h1>
           <p className="sub">Settings, members, invites, and API keys.</p>
         </div>
@@ -44,28 +45,30 @@ export default async function OrgPage() {
         <div className="card-head">
           <h2>Members</h2>
         </div>
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Joined</th>
-            </tr>
-          </thead>
-          <tbody>
-            {org.members.map((m) => (
-              <tr key={m.id}>
-                <td>{m.name}</td>
-                <td className="mono">{m.email}</td>
-                <td>
-                  <StatusBadge status={m.role} />
-                </td>
-                <td className="muted">{new Date(m.created_at).toLocaleDateString()}</td>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Joined</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {org.members.map((m) => (
+                <tr key={m.id}>
+                  <td>{m.name}</td>
+                  <td className="mono">{m.email}</td>
+                  <td>
+                    <span className={`badge ${m.role === "admin" ? "admin" : "muted"}`}>{m.role}</span>
+                  </td>
+                  <td className="muted">{new Date(m.created_at).toLocaleDateString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
     </div>
   );

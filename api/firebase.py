@@ -94,7 +94,4 @@ def verify_id_token(id_token: str, project_id: str):
     except jwt.PyJWTError as exc:
         return None, str(exc)
 
-    if not claims.get("uid"):
-        return None, "token has no 'uid' claim"
-
     return claims, None

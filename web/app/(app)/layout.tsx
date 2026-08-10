@@ -1,3 +1,4 @@
+import { PageTransition } from "@/components/PageTransition";
 import { Sidebar } from "@/components/Sidebar";
 import { requireSession } from "@/lib/server";
 
@@ -6,7 +7,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="shell">
       <Sidebar user={user} />
-      <main className="content">{children}</main>
+      <main className="content">
+        <PageTransition>{children}</PageTransition>
+      </main>
     </div>
   );
 }

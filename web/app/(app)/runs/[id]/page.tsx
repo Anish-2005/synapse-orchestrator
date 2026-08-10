@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { LiveRunView } from "@/components/LiveRunView";
 import { PassedBadge, StatusBadge, formatCost, formatTokens, formatTs } from "@/components/StatusBadge";
 import { fetchRun } from "@/lib/server";
@@ -12,6 +14,11 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
     <div className="page">
       <header className="page-head">
         <div>
+          <div className="page-eyebrow">
+            <Link href="/runs" style={{ color: "inherit", textDecoration: "none" }}>
+              ← Runs
+            </Link>
+          </div>
           <h1>{run.task}</h1>
           <p className="sub mono">{run.id}</p>
         </div>
@@ -28,23 +35,23 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         </div>
         <div className="meta-cell">
           <span className="meta-label">Model</span>
-          <span className="mono">{run.model ?? "—"}</span>
+          <span className="meta-value">{run.model ?? "—"}</span>
         </div>
         <div className="meta-cell">
           <span className="meta-label">Iterations</span>
-          <span className="mono">{run.iterations_completed}</span>
+          <span className="meta-value">{run.iterations_completed}</span>
         </div>
         <div className="meta-cell">
           <span className="meta-label">Tokens</span>
-          <span className="mono">{formatTokens(run.total_tokens)}</span>
+          <span className="meta-value">{formatTokens(run.total_tokens)}</span>
         </div>
         <div className="meta-cell">
           <span className="meta-label">Cost</span>
-          <span className="mono">{formatCost(run.total_cost)}</span>
+          <span className="meta-value">{formatCost(run.total_cost)}</span>
         </div>
         <div className="meta-cell">
           <span className="meta-label">Created</span>
-          <span className="muted">{formatTs(run.created_at)}</span>
+          <span className="meta-value">{formatTs(run.created_at)}</span>
         </div>
       </section>
 
