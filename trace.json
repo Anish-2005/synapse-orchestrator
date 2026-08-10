@@ -1,0 +1,147 @@
+{
+  "task": "Should we expand into the EU market?",
+  "history": [
+    {
+      "iteration": 1,
+      "plan": {
+        "reasoning": "Mock plan: task decomposed into two independent specialists converging into a synthesis step.",
+        "agents": [
+          {
+            "id": "market_scan",
+            "role": "Market Scanner",
+            "system_prompt": "You scan for market context and competitors.",
+            "depends_on": []
+          },
+          {
+            "id": "risk_analyst",
+            "role": "Risk Analyst",
+            "system_prompt": "You assess risks and unknowns.",
+            "depends_on": []
+          }
+        ]
+      },
+      "trace": [
+        {
+          "agent_id": "market_scan",
+          "role": "Market Scanner",
+          "depends_on": [],
+          "output_preview": "[mock-bdeda0] Response for: TASK: Should we expand into the EU market?...",
+          "timestamp": 1786400131.624076
+        },
+        {
+          "agent_id": "risk_analyst",
+          "role": "Risk Analyst",
+          "depends_on": [],
+          "output_preview": "[mock-159692] Response for: TASK: Should we expand into the EU market?...",
+          "timestamp": 1786400131.6250758
+        },
+        {
+          "agent_id": "synthesizer",
+          "role": "Synthesizer",
+          "depends_on": [
+            "market_scan",
+            "risk_analyst"
+          ],
+          "output_preview": "[mock-1e4e33] Response for: TASK: Should we expand into the EU market?\n\nSPECIALIST OUTPUTS:\n### market_scan\n...",
+          "timestamp": 1786400131.6260765
+        }
+      ],
+      "report": "[mock-1e4e33] Response for: TASK: Should we expand into the EU market?\n\nSPECIALIST OUTPUTS:\n### market_scan\n...",
+      "verdict": {
+        "passed": false,
+        "score": 4,
+        "feedback": "Mock critic: no financial/cost modeling was included, and nothing cross-checks the two specialists against each other. Add a financial modeler and a verification agent."
+      },
+      "timestamp": 1786400131.6280925
+    },
+    {
+      "iteration": 2,
+      "plan": {
+        "reasoning": "Mock re-plan: added a dedicated financial modeler and a verification pass in response to critic feedback.",
+        "agents": [
+          {
+            "id": "market_scan",
+            "role": "Market Scanner",
+            "system_prompt": "You scan for market context and competitors.",
+            "depends_on": []
+          },
+          {
+            "id": "risk_analyst",
+            "role": "Risk Analyst",
+            "system_prompt": "You assess risks and unknowns.",
+            "depends_on": []
+          },
+          {
+            "id": "financial_modeler",
+            "role": "Financial Modeler",
+            "system_prompt": "You model costs, revenue impact, and payback timelines.",
+            "depends_on": []
+          },
+          {
+            "id": "verifier",
+            "role": "Verification Agent",
+            "system_prompt": "You cross-check the other agents' findings for consistency.",
+            "depends_on": [
+              "market_scan",
+              "risk_analyst",
+              "financial_modeler"
+            ]
+          }
+        ]
+      },
+      "trace": [
+        {
+          "agent_id": "financial_modeler",
+          "role": "Financial Modeler",
+          "depends_on": [],
+          "output_preview": "[mock-f2d28d] Response for: TASK: Should we expand into the EU market?...",
+          "timestamp": 1786400131.6365886
+        },
+        {
+          "agent_id": "market_scan",
+          "role": "Market Scanner",
+          "depends_on": [],
+          "output_preview": "[mock-bdeda0] Response for: TASK: Should we expand into the EU market?...",
+          "timestamp": 1786400131.6365886
+        },
+        {
+          "agent_id": "risk_analyst",
+          "role": "Risk Analyst",
+          "depends_on": [],
+          "output_preview": "[mock-159692] Response for: TASK: Should we expand into the EU market?...",
+          "timestamp": 1786400131.6375902
+        },
+        {
+          "agent_id": "verifier",
+          "role": "Verification Agent",
+          "depends_on": [
+            "market_scan",
+            "risk_analyst",
+            "financial_modeler"
+          ],
+          "output_preview": "[mock-529451] Response for: TASK: Should we expand into the EU market?\n\nCONTEXT FROM UPSTREAM AGENTS:\n[marke...",
+          "timestamp": 1786400131.638589
+        },
+        {
+          "agent_id": "synthesizer",
+          "role": "Synthesizer",
+          "depends_on": [
+            "financial_modeler",
+            "market_scan",
+            "risk_analyst",
+            "verifier"
+          ],
+          "output_preview": "[mock-ada6e2] Response for: TASK: Should we expand into the EU market?\n\nSPECIALIST OUTPUTS:\n### financial_mo...",
+          "timestamp": 1786400131.6395905
+        }
+      ],
+      "report": "[mock-ada6e2] Response for: TASK: Should we expand into the EU market?\n\nSPECIALIST OUTPUTS:\n### financial_mo...",
+      "verdict": {
+        "passed": true,
+        "score": 8,
+        "feedback": "Mock critic: coverage now includes market, risk, financials, and cross-verification."
+      },
+      "timestamp": 1786400131.6405895
+    }
+  ]
+}

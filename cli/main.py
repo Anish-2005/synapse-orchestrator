@@ -20,6 +20,12 @@ from rich.panel import Panel
 from core.orchestrator import run
 from core import events as ev
 
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
+except (AttributeError, OSError):
+    pass
+
 console = Console()
 
 
@@ -42,7 +48,7 @@ def _handle_event(event_type: str, payload: dict) -> None:
             deps = f" <- {a['depends_on']}" if a.get("depends_on") else " (parallel start)"
             console.print(f"  • [green]{a['id']}[/green] ({a['role']}){deps}")
     elif event_type == ev.AGENT_STARTED:
-        console.print(f"  ⚙ [cyan]{payload['agent_id']}[/cyan] ({payload['role']}) started...")
+        console.print(f"  > [cyan]{payload['agent_id']}[/cyan] ({payload['role']}) started...")
     elif event_type == ev.AGENT_FINISHED:
         preview = payload.get("output_preview", "")[:80]
         console.print(f"  ✓ [cyan]{payload['agent_id']}[/cyan] finished — {preview}")
