@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     groq_model: str = "llama-3.3-70b-versatile"
 
+    # --- firebase auth ----------------------------------------------------
+    # Project id shown in the Firebase console. Empty disables /auth/firebase.
+    firebase_project_id: str = ""
+
     # --- infrastructure -------------------------------------------------
     database_url: str = "sqlite:///./synapse.db"
     redis_url: str = ""

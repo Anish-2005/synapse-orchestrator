@@ -9,9 +9,11 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import Principal, current_user, get_principal
+from ..firebase import verify_id_token
 from ..models import Invite, Organization, User
-from ..schemas import InviteSignupRequest, LoginRequest, SignupRequest, TokenOut, UserOut
+from ..schemas import FirebaseAuthRequest, InviteSignupRequest, LoginRequest, SignupRequest, TokenOut, UserOut
 from ..security import create_access_token, hash_password, verify_password
+from ..settings import get_settings
 from ..timeutil import utcnow
 
 log = logging.getLogger("synapse.auth")
@@ -75,6 +77,60 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
     user = db.execute(select(User).where(User.email == req.email)).scalar_one_or_none()
     if user is None or not verify_password(req.password, user.password_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
+    return _token_for(user)
+
+
+@router.post("/firebase", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
+def firebase_login(req: FirebaseAuthRequest, db: Session = Depends(get_db)):
+    """
+    Exchange a Firebase ID token (email/password or Google sign-in) for a
+    Synapse JWT. Users are provisioned on first sign-in: a new email creates
+    an organization + admin (or joins via invite code when supplied).
+    """
+    settings = get_settings()
+    if not settings.firebase_project_id:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Firebase auth is not configured",
+        )
+
+    claims = verify_id_token(req.id_token, settings.firebase_project_id)
+    if claims is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Firebase token")
+    email = claims.get("email", "").lower()
+    if not email:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Firebase account has no email")
+    name = claims.get("name") or email.split("@")[0]
+
+    user = db.execute(select(User).where(User.email == email)).scalar_one_or_none()
+    if user is None:
+        if req.invite_code:
+            invite = db.execute(select(Invite).where(Invite.code == req.invite_code)).scalar_one_or_none()
+            if invite is None or invite.used_at is not None or invite.expires_at < utcnow():
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or used invite code")
+            user = User(
+                org_id=invite.org_id,
+                email=email,
+                name=name,
+                password_hash="!",  # passwordless: authentication is delegated to Firebase
+                role=invite.role,
+            )
+            invite.used_at = utcnow()
+        else:
+            org = Organization(name=(req.org_name or "").strip() or f"{email.split('@')[0]}'s Org")
+            db.add(org)
+            db.flush()
+            user = User(
+                org_id=org.id,
+                email=email,
+                name=name,
+                password_hash="!",
+                role="admin",
+            )
+        db.add(user)
+        db.commit()
+        log.info("firebase user provisioned", extra={"org_id": user.org_id, "user_id": user.id})
+
     return _token_for(user)
 
 

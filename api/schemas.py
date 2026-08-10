@@ -29,6 +29,12 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class FirebaseAuthRequest(BaseModel):
+    id_token: str = Field(min_length=20)
+    org_name: Optional[str] = Field(default=None, max_length=120)
+    invite_code: Optional[str] = Field(default=None, max_length=64)
+
+
 class UserOut(BaseModel):
     id: str
     email: str
