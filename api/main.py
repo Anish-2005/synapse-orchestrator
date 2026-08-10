@@ -7,7 +7,6 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .database import init_db
 from .logging_conf import setup_logging
 from .routers import api_keys, auth, health, org, runs, usage
 from .settings import get_settings
@@ -18,10 +17,7 @@ log = logging.getLogger("synapse")
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     setup_logging()
-    try:
-        init_db()
-    except Exception:  # noqa: BLE001
-        log.exception("database init failed")
+    log.info("synapse started (in-memory cache; no database)")
     yield
 
 

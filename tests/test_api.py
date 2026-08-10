@@ -2,7 +2,7 @@
 Full-stack API tests: auth, runs, events, streaming (WebSocket), org scoping,
 API keys, cancellation. Runs completely offline:
   - mock LLM mode (no GROQ_API_KEY)
-  - SQLite database
+  - in-memory cache (no database)
   - inline job dispatch (no Redis / Celery)
 """
 import json
@@ -13,7 +13,6 @@ import time
 os.environ["GROQ_API_KEY"] = ""
 os.environ["REDIS_URL"] = ""
 os.environ["JOB_DISPATCH"] = "inline"
-os.environ["DATABASE_URL"] = "sqlite:///./test_synapse.db"
 os.environ["JWT_SECRET"] = "test-secret"
 os.environ["FRONTEND_URL"] = "http://localhost:5173"
 os.environ["FIREBASE_PROJECT_ID"] = ""
@@ -29,16 +28,9 @@ from api.settings import get_settings
 
 @pytest.fixture()
 def client():
-    from api.database import Base, get_engine, init_db
+    from api.cache import store
 
-    init_db()  # create tables once (idempotent)
-    engine = get_engine()
-    # Delete rows between tests (children first) instead of dropping tables, so
-    # any lingering inline worker thread from a previous test fails harmlessly
-    # on an FK instead of hitting "no such table".
-    with engine.begin() as conn:
-        for table in reversed(Base.metadata.sorted_tables):
-            conn.execute(table.delete())
+    store.reset()
     with TestClient(app) as c:
         yield c
 
@@ -62,7 +54,7 @@ def test_health():
         assert c.get("/health").json()["status"] == "ok"
         ready = c.get("/ready")
         assert ready.status_code == 200
-        assert ready.json()["checks"]["database"] == "ok"
+        assert ready.json()["checks"]["cache"] == "ok"
 
 
 def test_signup_login_me(client):

@@ -8,10 +8,8 @@ from dataclasses import dataclass
 from typing import Optional
 
 from fastapi import Depends, Header, HTTPException, Request, status
-from sqlalchemy.orm import Session
 
-from .database import get_db
-from .models import ApiKey, User
+from .cache import store
 from .security import decode_access_token, hash_api_key
 from .settings import get_settings
 from .timeutil import utcnow
@@ -28,11 +26,11 @@ class Principal:
     source: str = "jwt"  # jwt | api_key
 
 
-def _from_jwt(token: str, db: Session) -> Optional[Principal]:
+def _from_jwt(token: str) -> Optional[Principal]:
     payload = decode_access_token(token)
     if not payload:
         return None
-    user = db.get(User, payload.get("sub"))
+    user = store.get_user(payload.get("sub"))
     if user is None:
         return None
     return Principal(
@@ -44,26 +42,25 @@ def _from_jwt(token: str, db: Session) -> Optional[Principal]:
     )
 
 
-def _from_api_key(token: str, db: Session) -> Optional[Principal]:
-    key = db.query(ApiKey).filter(ApiKey.key_hash == hash_api_key(token)).first()
+def _from_api_key(token: str) -> Optional[Principal]:
+    key = store.get_api_key_by_hash(hash_api_key(token))
     if key is None or key.revoked_at is not None:
         return None
     key.last_used_at = utcnow()
-    db.commit()
+    store.save_api_key(key)
     return Principal(org_id=key.org_id, role=key.role, user_id=None, source="api_key")
 
 
-def authenticate_token(token: str, db: Session) -> Optional[Principal]:
+def authenticate_token(token: str) -> Optional[Principal]:
     """Validate a raw token (JWT or API key) for WebSocket/stream auth."""
     if not token:
         return None
-    return _from_jwt(token, db) or _from_api_key(token, db)
+    return _from_jwt(token) or _from_api_key(token)
 
 
 def get_principal(
     authorization: Optional[str] = Header(default=None),
     x_api_key: Optional[str] = Header(default=None),
-    db: Session = Depends(get_db),
 ) -> Principal:
     """Resolve the caller from a JWT bearer token or an API key."""
     token = None
@@ -75,7 +72,7 @@ def get_principal(
     if not token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing credentials")
 
-    principal = authenticate_token(token, db)
+    principal = authenticate_token(token)
     if principal is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
     return principal
@@ -87,13 +84,10 @@ def require_admin(principal: Principal = Depends(get_principal)) -> Principal:
     return principal
 
 
-def current_user(
-    principal: Principal = Depends(get_principal),
-    db: Session = Depends(get_db),
-) -> Optional[User]:
+def current_user(principal: Principal = Depends(get_principal)):
     if principal.user_id is None:
         return None
-    return db.get(User, principal.user_id)
+    return store.get_user(principal.user_id)
 
 
 # --- per-org rate limiting ----------------------------------------------------
@@ -121,13 +115,10 @@ _in_process = _InProcessLimiter()
 
 def enforce_rate_limit(
     principal: Principal = Depends(get_principal),
-    db: Session = Depends(get_db),
     request: Request = None,
 ) -> None:
     """Per-org requests/minute limit. Uses Redis counters when available."""
-    from .models import Organization
-
-    org = db.get(Organization, principal.org_id)
+    org = store.get_org(principal.org_id)
     if org is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found")
     limit = org.rate_limit_per_min

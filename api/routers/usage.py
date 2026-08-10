@@ -4,12 +4,9 @@ from __future__ import annotations
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import Integer, cast, func, select
-from sqlalchemy.orm import Session
 
-from ..database import get_db
+from ..cache import store
 from ..deps import Principal, get_principal
-from ..models import Run
 from ..schemas import UsageSummaryOut
 from ..timeutil import utcnow
 
@@ -19,68 +16,53 @@ router = APIRouter(prefix="/api/v1/usage", tags=["usage"])
 @router.get("/summary", response_model=UsageSummaryOut)
 def usage_summary(
     principal: Principal = Depends(get_principal),
-    db: Session = Depends(get_db),
     days: int = Query(default=30, ge=1, le=365),
 ):
     since = utcnow() - timedelta(days=days)
-    base = select(Run).where(Run.org_id == principal.org_id, Run.created_at >= since)
+    runs = [r for r in store.list_runs(principal.org_id)[1] if r.created_at >= since]
 
-    total_tokens, tokens_in, tokens_out, total_cost, total_runs, runs_passed = db.execute(
-        select(
-            func.coalesce(func.sum(Run.total_tokens), 0),
-            func.coalesce(func.sum(Run.tokens_in), 0),
-            func.coalesce(func.sum(Run.tokens_out), 0),
-            func.coalesce(func.sum(Run.total_cost), 0),
-            func.count(Run.id),
-            func.coalesce(func.sum(cast(Run.passed, Integer)), 0),
-        ).select_from(base.subquery())
-    ).one()
+    total_tokens = sum(r.total_tokens for r in runs)
+    tokens_in = sum(r.tokens_in for r in runs)
+    tokens_out = sum(r.tokens_out for r in runs)
+    total_cost = round(sum(r.total_cost for r in runs), 6)
+    total_runs = len(runs)
+    runs_passed = sum(1 for r in runs if r.passed)
 
-    per_day_rows = db.execute(
-        select(
-            func.date(Run.created_at).label("day"),
-            func.count(Run.id),
-            func.coalesce(func.sum(Run.total_tokens), 0),
-            func.coalesce(func.sum(Run.total_cost), 0),
-        )
-        .where(Run.org_id == principal.org_id, Run.created_at >= since)
-        .group_by(func.date(Run.created_at))
-        .order_by(func.date(Run.created_at).desc())
-    ).all()
+    per_day: dict[str, dict] = {}
+    per_model: dict[str, dict] = {}
+    per_status: dict[str, int] = {}
+    for r in runs:
+        day = r.created_at.date().isoformat()
+        d = per_day.setdefault(day, {"runs": 0, "tokens": 0, "cost": 0.0})
+        d["runs"] += 1
+        d["tokens"] += r.total_tokens
+        d["cost"] = round(d["cost"] + r.total_cost, 6)
 
-    per_model_rows = db.execute(
-        select(
-            func.coalesce(Run.model, "unknown"),
-            func.count(Run.id),
-            func.coalesce(func.sum(Run.tokens_in), 0),
-            func.coalesce(func.sum(Run.tokens_out), 0),
-            func.coalesce(func.sum(Run.total_cost), 0),
-        )
-        .where(Run.org_id == principal.org_id, Run.created_at >= since)
-        .group_by(Run.model)
-    ).all()
+        model = r.model or "unknown"
+        m = per_model.setdefault(model, {"runs": 0, "tokens_in": 0, "tokens_out": 0, "cost": 0.0})
+        m["runs"] += 1
+        m["tokens_in"] += r.tokens_in
+        m["tokens_out"] += r.tokens_out
+        m["cost"] = round(m["cost"] + r.total_cost, 6)
 
-    per_status_rows = db.execute(
-        select(Run.status, func.count(Run.id))
-        .where(Run.org_id == principal.org_id, Run.created_at >= since)
-        .group_by(Run.status)
-    ).all()
+        per_status[r.status] = per_status.get(r.status, 0) + 1
 
     return UsageSummaryOut(
         days=days,
-        total_runs=int(total_runs),
-        total_tokens=int(total_tokens),
-        tokens_in=int(tokens_in),
-        tokens_out=int(tokens_out),
-        total_cost=round(float(total_cost), 6),
-        runs_passed=int(runs_passed),
+        total_runs=total_runs,
+        total_tokens=total_tokens,
+        tokens_in=tokens_in,
+        tokens_out=tokens_out,
+        total_cost=total_cost,
+        runs_passed=runs_passed,
         per_day=[
-            {"date": str(day), "runs": int(n), "tokens": int(t), "cost": round(float(c), 6)}
-            for day, n, t, c in per_day_rows
+            {"date": day, "runs": int(v["runs"]), "tokens": int(v["tokens"]), "cost": float(v["cost"])}
+            for day, v in sorted(per_day.items(), reverse=True)
         ],
         per_model=[
-            {"model": m, "runs": int(n), "tokens_in": int(ti), "tokens_out": int(to), "cost": round(float(c), 6)}
-            for m, n, ti, to, c in per_model_rows
+            {"model": m, "runs": int(v["runs"]), "tokens_in": int(v["tokens_in"]),
+             "tokens_out": int(v["tokens_out"]), "cost": float(v["cost"])}
+            for m, v in per_model.items()
         ],
-        per_status=[{"status": s, "runs": int(n)} for s, n in per_status_rows],
+        per_status=[{"status": s, "runs": int(n)} for s, n in per_status.items()],
     )

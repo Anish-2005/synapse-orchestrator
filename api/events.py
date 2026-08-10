@@ -1,144 +1,101 @@
 """
-Event persistence layer.
+Event layer backed by the in-memory store.
 
-Every orchestration event is written to the `events` table (the source of
+Every orchestration event is appended to the run's event list (the source of
 truth for live streaming and replay) and the side-effect rows (`iterations`,
-`agent_executions`, `runs`) are maintained from the same stream. Redis
-pub/sub is a fast-delivery accelerator layered on top; persistence to
-Postgres is authoritative, so the WebSocket handler can always recover by
-polling the DB.
+`runs`) are maintained from the same stream. Redis pub/sub remains a fast
+delivery accelerator on top; if Redis is unavailable the WebSocket handler
+falls back to polling the store.
 """
 from __future__ import annotations
 
 import logging
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy import select
-
 from .broker import publish_event
-from .database import SessionLocal
-from .models import AgentExecution, Event, Iteration, Run
+from .cache import Event, Run, _iteration, store
 from .timeutil import utcnow
 
 log = logging.getLogger("synapse.events")
 
-TERMINAL_TYPES = {"run.completed", "run.failed", "run.cancelled"}
 
-
-def _iteration_row(db, run_id: str, number: int) -> Iteration:
-    row = db.execute(
-        select(Iteration).where(
-            Iteration.run_id == run_id, Iteration.iteration_number == number
-        )
-    ).scalar_one_or_none()
-    if row is None:
-        row = Iteration(run_id=run_id, iteration_number=number)
-        db.add(row)
-        db.flush()
-    return row
-
-
-def _apply_side_effects(db, event: Dict[str, Any]) -> None:
+def _apply_side_effects(event: Dict[str, Any]) -> None:
     etype = event.get("type")
     run_id = event.get("run_id")
     iteration = event.get("iteration")
 
     if etype == "run.started":
-        run = db.get(Run, run_id)
+        run = store.get_run(run_id)
         if run and run.status == "queued":
             run.status = "running"
+            store.save_run(run)
 
     elif etype == "iteration.started" and iteration:
-        _iteration_row(db, run_id, iteration)
-        run = db.get(Run, run_id)
+        _iteration_for(run_id, iteration)
+        run = store.get_run(run_id)
         if run:
             run.current_iteration = iteration
+            store.save_run(run)
 
     elif etype == "plan.generated" and iteration:
-        row = _iteration_row(db, run_id, iteration)
+        row = _iteration_for(run_id, iteration)
         row.plan_json = event.get("plan")
-
-    elif etype == "agent.started" and iteration:
-        it_row = _iteration_row(db, run_id, iteration)
-        db.add(
-            AgentExecution(
-                run_id=run_id,
-                iteration_id=it_row.id,
-                agent_id=event.get("agent_id", ""),
-                role=event.get("role", ""),
-                status="running",
-            )
-        )
-
-    elif etype == "agent.finished" and iteration:
-        it_row = _iteration_row(db, run_id, iteration)
-        row = db.execute(
-            select(AgentExecution).where(
-                AgentExecution.run_id == run_id,
-                AgentExecution.iteration_id == it_row.id,
-                AgentExecution.agent_id == event.get("agent_id"),
-                AgentExecution.status == "running",
-            )
-        ).scalars().first()
-        if row:
-            row.status = "completed"
-            row.output_preview = event.get("output_preview")
-            row.finished_at = utcnow()
+        store.save_iteration(row)
 
     elif etype == "synthesis.completed" and iteration:
-        row = _iteration_row(db, run_id, iteration)
+        row = _iteration_for(run_id, iteration)
         row.report = event.get("report")
+        store.save_iteration(row)
 
     elif etype == "critic.verdict" and iteration:
-        row = _iteration_row(db, run_id, iteration)
+        row = _iteration_for(run_id, iteration)
         row.verdict_json = {
             "passed": event.get("passed"),
             "score": event.get("score"),
             "feedback": event.get("feedback", ""),
         }
+        store.save_iteration(row)
 
     elif etype == "iteration.completed" and iteration:
-        row = _iteration_row(db, run_id, iteration)
+        row = _iteration_for(run_id, iteration)
         row.accepted = bool(event.get("accepted"))
-        run = db.get(Run, run_id)
+        store.save_iteration(row)
+        run = store.get_run(run_id)
         if run:
             run.iterations_completed = iteration
+            store.save_run(run)
+
+
+def _iteration_for(run_id: str, number: int):
+    row = store.get_iteration(run_id, number)
+    if row is None:
+        row = _iteration(run_id, number)
+        store.save_iteration(row)
+    return row
 
 
 def persist_and_publish(event: Dict[str, Any]) -> Dict[str, Any]:
     """
-    Persist one orchestration event (plus its side effects) and publish it to
-    the run's Redis channel. Returns the serialized event dict.
+    Append one orchestration event (plus its side effects) to the store and
+    publish it to the run's Redis channel. Returns the serialized event dict.
     """
-    with SessionLocal() as db:
-        row = Event(
-            run_id=event.get("run_id", ""),
-            type=event.get("type", ""),
-            payload_json=event,
-        )
-        db.add(row)
-        db.flush()
-        _apply_side_effects(db, event)
-        db.commit()
-        serialized = {
-            "id": row.id,
-            "run_id": row.run_id,
-            "type": row.type,
-            "ts": event.get("ts") or row.created_at.timestamp(),
-            "payload": event,
-        }
+    run_id = event.get("run_id", "")
+    row: Event = store.add_event(run_id, event.get("type", ""), event)
+    _apply_side_effects(event)
+    serialized = {
+        "id": row.id,
+        "run_id": row.run_id,
+        "type": row.type,
+        "ts": event.get("ts") or row.created_at.timestamp(),
+        "payload": event,
+    }
 
     publish_event(row.run_id, serialized)
     return serialized
 
 
-def get_events_after(db, run_id: str, after_id: int, limit: int = 200) -> List[Dict[str, Any]]:
-    rows = db.execute(
-        select(Event)
-        .where(Event.run_id == run_id, Event.id > after_id)
-        .order_by(Event.id)
-        .limit(limit)
-    ).scalars().all()
+def get_events_after(run_id: str, after_id: int, limit: int = 200) -> List[Dict[str, Any]]:
+    rows = store.get_events_after(run_id, after_id, limit)
     return [serialize_event(r) for r in rows]
 
 
@@ -152,5 +109,5 @@ def serialize_event(row: Event) -> Dict[str, Any]:
     }
 
 
-def load_run(db, run_id: str) -> Optional[Run]:
-    return db.get(Run, run_id)
+def load_run(run_id: str) -> Optional[Run]:
+    return store.get_run(run_id)
