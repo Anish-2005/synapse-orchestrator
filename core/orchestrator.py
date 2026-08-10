@@ -29,6 +29,7 @@ from .events import (
     RUN_STARTED,
     RUN_COMPLETED,
     RUN_FAILED,
+    RUN_CANCELLED,
     ITERATION_STARTED,
     PLAN_GENERATED,
     CRITIC_VERDICT,
@@ -46,6 +47,7 @@ def run(
     trace_path: Optional[str] = None,
     on_event: Optional[EventCallback] = None,
     run_id: Optional[str] = None,
+    cancellation_check: Optional[Callable[[], bool]] = None,
 ) -> List[Dict[str, Any]]:
     """
     Execute the self-architecting loop for `task`.
@@ -53,17 +55,26 @@ def run(
     Emits events through `on_event(event_type, payload)` as the run progresses.
     Returns the full history list, one entry per iteration. If `trace_path` is
     given, the history is also written there as JSON (CLI mode).
+
+    `cancellation_check` (optional) is polled between iterations; when it returns
+    True the loop stops, emits `run.cancelled`, and returns the partial history.
     """
     emit = make_emitter(on_event, run_id=run_id)
     llm.reset_mock_state()
 
     feedback = None
     full_history = []
+    cancelled = False
 
     emit(RUN_STARTED, {"task": task, "max_iterations": max_iterations})
 
     try:
         for iteration in range(1, max_iterations + 1):
+            if cancellation_check and cancellation_check():
+                cancelled = True
+                emit(RUN_CANCELLED, {"reason": "cancelled by user"}, iteration=iteration)
+                break
+
             emit(ITERATION_STARTED, {"task": task}, iteration=iteration)
 
             plan = meta_planner.generate_plan(task, feedback)
@@ -106,12 +117,13 @@ def run(
         emit(RUN_FAILED, {"error": str(exc), "error_type": type(exc).__name__})
         raise
 
-    accepted = any(h.get("verdict", {}).get("passed") for h in full_history)
-    emit(RUN_COMPLETED, {
-        "accepted": accepted,
-        "iterations_completed": len(full_history),
-        "reason": "passed" if accepted else "max_iterations_reached",
-    })
+    if not cancelled:
+        accepted = any(h.get("verdict", {}).get("passed") for h in full_history)
+        emit(RUN_COMPLETED, {
+            "accepted": accepted,
+            "iterations_completed": len(full_history),
+            "reason": "passed" if accepted else "max_iterations_reached",
+        })
 
     if trace_path:
         with open(trace_path, "w") as f:
