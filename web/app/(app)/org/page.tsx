@@ -1,23 +1,22 @@
 import { OrgAdminPanel } from "@/components/OrgAdminPanel";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ApiError, fetchApiKeys, fetchInvites, fetchOrg } from "@/lib/server";
+import type { ApiKeyOut, InviteOut, OrgOut } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export default async function OrgPage() {
-  let org;
-  let invites;
-  let keys;
-  let forbidden = false;
+  let org: OrgOut | null = null;
+  let invites: InviteOut[] = [];
+  let keys: ApiKeyOut[] = [];
 
   try {
     [org, invites, keys] = await Promise.all([fetchOrg(), fetchInvites(), fetchApiKeys()]);
   } catch (err) {
-    if (err instanceof ApiError && err.status === 403) forbidden = true;
-    else throw err;
+    if (!(err instanceof ApiError && err.status === 403)) throw err;
   }
 
-  if (forbidden) {
+  if (!org) {
     return (
       <div className="page">
         <header className="page-head">
