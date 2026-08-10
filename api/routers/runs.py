@@ -108,8 +108,20 @@ def get_run(run_id: str, principal: Principal = Depends(get_principal), db: Sess
 
     return RunDetailOut(
         **RunOut.model_validate(run).model_dump(),
-        iterations=[IterationOut.model_validate(i) for i in run.iterations],
+        iterations=[_iteration_out(i) for i in run.iterations],
         events_count=events_count,
+    )
+
+
+def _iteration_out(row) -> IterationOut:
+    return IterationOut(
+        iteration_number=row.iteration_number,
+        plan=row.plan_json,
+        report=row.report,
+        verdict=row.verdict_json,
+        trace=row.trace_json,
+        accepted=row.accepted,
+        created_at=row.created_at,
     )
 
 

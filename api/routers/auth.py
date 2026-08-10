@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
@@ -13,6 +12,7 @@ from ..deps import Principal, current_user, get_principal
 from ..models import Invite, Organization, User
 from ..schemas import InviteSignupRequest, LoginRequest, SignupRequest, TokenOut, UserOut
 from ..security import create_access_token, hash_password, verify_password
+from ..timeutil import utcnow
 
 log = logging.getLogger("synapse.auth")
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
@@ -50,7 +50,7 @@ def signup_with_invite(req: InviteSignupRequest, db: Session = Depends(get_db)):
     invite = db.execute(select(Invite).where(Invite.code == req.code)).scalar_one_or_none()
     if invite is None or invite.used_at is not None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or used invite code")
-    if invite.expires_at < datetime.now(timezone.utc):
+    if invite.expires_at < utcnow():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invite expired")
 
     existing = db.execute(select(User).where(User.email == req.email)).scalar_one_or_none()
@@ -64,7 +64,7 @@ def signup_with_invite(req: InviteSignupRequest, db: Session = Depends(get_db)):
         password_hash=hash_password(req.password),
         role=invite.role,
     )
-    invite.used_at = datetime.now(timezone.utc)
+    invite.used_at = utcnow()
     db.add(user)
     db.commit()
     return _token_for(user)
@@ -87,6 +87,6 @@ def me(user: User = Depends(current_user), principal: Principal = Depends(get_pr
             email="service@api-key",
             name="API Key",
             role=principal.role,
-            created_at=datetime.now(timezone.utc),
+            created_at=utcnow(),
         )
     return UserOut.model_validate(user)

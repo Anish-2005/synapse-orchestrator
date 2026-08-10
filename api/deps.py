@@ -5,7 +5,6 @@ import logging
 import threading
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import Depends, Header, HTTPException, Request, status
@@ -15,6 +14,7 @@ from .database import get_db
 from .models import ApiKey, User
 from .security import decode_access_token, hash_api_key
 from .settings import get_settings
+from .timeutil import utcnow
 
 log = logging.getLogger("synapse.auth")
 
@@ -48,7 +48,7 @@ def _from_api_key(token: str, db: Session) -> Optional[Principal]:
     key = db.query(ApiKey).filter(ApiKey.key_hash == hash_api_key(token)).first()
     if key is None or key.revoked_at is not None:
         return None
-    key.last_used_at = datetime.now(timezone.utc)
+    key.last_used_at = utcnow()
     db.commit()
     return Principal(org_id=key.org_id, role=key.role, user_id=None, source="api_key")
 

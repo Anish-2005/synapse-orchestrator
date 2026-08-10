@@ -28,13 +28,28 @@ from api.settings import get_settings
 
 @pytest.fixture()
 def client():
-    from api.database import Base, get_engine
+    from api.database import Base, get_engine, init_db
 
+    init_db()  # create tables once (idempotent)
     engine = get_engine()
-    Base.metadata.drop_all(bind=engine)
-    Base.metadata.create_all(bind=engine)
+    # Delete rows between tests (children first) instead of dropping tables, so
+    # any lingering inline worker thread from a previous test fails harmlessly
+    # on an FK instead of hitting "no such table".
+    with engine.begin() as conn:
+        for table in reversed(Base.metadata.sorted_tables):
+            conn.execute(table.delete())
     with TestClient(app) as c:
         yield c
+
+
+def _wait_terminal(client, run_id, headers, timeout=15.0):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        detail = client.get(f"/api/v1/runs/{run_id}", headers=headers).json()
+        if detail["status"] in ("completed", "failed", "cancelled"):
+            return detail
+        time.sleep(0.1)
+    raise AssertionError(f"run {run_id} did not reach a terminal state in {timeout}s")
 
 
 def _auth_headers(token: str) -> dict:
@@ -124,12 +139,14 @@ def test_websocket_stream_delivers_live_events(client):
 
     received = []
     with client.websocket_connect(f"/api/v1/runs/{run_id}/stream?token={token}") as ws:
-        try:
-            while True:
+        for _ in range(200):
+            try:
                 msg = json.loads(ws.receive_text())
-                received.append(msg["type"])
-        except Exception:
-            pass  # server closed
+            except Exception:
+                break  # server closed the connection
+            received.append(msg["type"])
+            if msg["type"] == "run.stream_end":
+                break
 
     assert "run.started" in received
     assert "plan.generated" in received

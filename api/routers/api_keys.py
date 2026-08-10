@@ -12,6 +12,7 @@ from ..deps import Principal, require_admin
 from ..models import ApiKey
 from ..schemas import ApiKeyCreateRequest, ApiKeyCreatedOut, ApiKeyOut
 from ..security import api_key_prefix, generate_api_key, hash_api_key
+from ..timeutil import utcnow
 
 router = APIRouter(prefix="/api/v1/api-keys", tags=["api-keys"])
 
@@ -50,5 +51,5 @@ def revoke_api_key(key_id: str, principal: Principal = Depends(require_admin), d
     row = db.get(ApiKey, key_id)
     if row is None or row.org_id != principal.org_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="API key not found")
-    row.revoked_at = datetime.now(timezone.utc)
+    row.revoked_at = utcnow()
     db.commit()

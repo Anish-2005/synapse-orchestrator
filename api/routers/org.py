@@ -21,6 +21,7 @@ from ..schemas import (
     UserOut,
 )
 from ..security import random_invite_code
+from ..timeutil import utcnow
 
 log = logging.getLogger("synapse.org")
 router = APIRouter(prefix="/api/v1/org", tags=["org"])
@@ -104,5 +105,5 @@ def revoke_invite(invite_id: str, principal: Principal = Depends(require_admin),
     invite = db.get(Invite, invite_id)
     if invite is None or invite.org_id != principal.org_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invite not found")
-    invite.used_at = datetime.now(timezone.utc)
+    invite.used_at = utcnow()
     db.commit()

@@ -11,7 +11,6 @@ polling the DB.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import select
@@ -19,14 +18,11 @@ from sqlalchemy import select
 from .broker import publish_event
 from .database import SessionLocal
 from .models import AgentExecution, Event, Iteration, Run
+from .timeutil import utcnow
 
 log = logging.getLogger("synapse.events")
 
 TERMINAL_TYPES = {"run.completed", "run.failed", "run.cancelled"}
-
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 def _iteration_row(db, run_id: str, number: int) -> Iteration:
@@ -87,7 +83,7 @@ def _apply_side_effects(db, event: Dict[str, Any]) -> None:
         if row:
             row.status = "completed"
             row.output_preview = event.get("output_preview")
-            row.finished_at = _now()
+            row.finished_at = utcnow()
 
     elif etype == "synthesis.completed" and iteration:
         row = _iteration_row(db, run_id, iteration)

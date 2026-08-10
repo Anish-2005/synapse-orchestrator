@@ -12,7 +12,6 @@ thread in the API process, used in dev/tests). It:
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
 
 from core import llm, orchestrator
 
@@ -21,12 +20,9 @@ from ..events import persist_and_publish
 from ..models import Run
 from ..pricing import estimate_cost
 from ..settings import get_settings
+from ..timeutil import utcnow
 
 log = logging.getLogger("synapse.worker")
-
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
 
 
 def run_orchestration(run_id: str) -> None:
@@ -41,12 +37,12 @@ def run_orchestration(run_id: str) -> None:
                 log.warning("run not found, skipping", extra={"run_id": run_id})
                 return
             if run.status == "cancelled":
-                run.finished_at = _now()
+                run.finished_at = utcnow()
                 run.error = "cancelled before start"
                 db.commit()
                 return
             run.status = "running"
-            run.started_at = _now()
+            run.started_at = utcnow()
             run.model = settings.groq_model
             db.commit()
             task, max_iterations = run.task, run.max_iterations
@@ -86,7 +82,7 @@ def run_orchestration(run_id: str) -> None:
             run.tokens_out = tokens_out
             run.total_tokens = total_tokens
             run.total_cost = round(total_cost, 6)
-            run.finished_at = _now()
+            run.finished_at = utcnow()
             if run.status == "cancelled":
                 pass  # status stays cancelled; the user asked for it
             else:
@@ -104,7 +100,7 @@ def run_orchestration(run_id: str) -> None:
                 if run and run.status != "cancelled":
                     run.status = "failed"
                     run.error = str(exc)
-                    run.finished_at = _now()
+                    run.finished_at = utcnow()
                     db.commit()
             _stream_end(run_id, {"status": "failed", "error": str(exc)})
         except Exception:  # noqa: BLE001

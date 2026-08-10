@@ -1,16 +1,17 @@
 """Usage/cost aggregation for an org."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, select
+from sqlalchemy import Integer, cast, func, select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import Principal, get_principal
 from ..models import Run
 from ..schemas import UsageSummaryOut
+from ..timeutil import utcnow
 
 router = APIRouter(prefix="/api/v1/usage", tags=["usage"])
 
@@ -21,7 +22,7 @@ def usage_summary(
     db: Session = Depends(get_db),
     days: int = Query(default=30, ge=1, le=365),
 ):
-    since = datetime.now(timezone.utc) - timedelta(days=days)
+    since = utcnow() - timedelta(days=days)
     base = select(Run).where(Run.org_id == principal.org_id, Run.created_at >= since)
 
     total_tokens, tokens_in, tokens_out, total_cost, total_runs, runs_passed = db.execute(
@@ -31,7 +32,7 @@ def usage_summary(
             func.coalesce(func.sum(Run.tokens_out), 0),
             func.coalesce(func.sum(Run.total_cost), 0),
             func.count(Run.id),
-            func.coalesce(func.sum(func.cast(Run.passed, func.Integer)), 0),
+            func.coalesce(func.sum(cast(Run.passed, Integer)), 0),
         ).select_from(base.subquery())
     ).one()
 

@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import JSON
 
 from .database import Base
+from .timeutil import utcnow, utcnow_plus
 
 
 def _uuid() -> str:
@@ -16,11 +17,11 @@ def _uuid() -> str:
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return utcnow()
 
 
 def _in_7_days() -> datetime:
-    return datetime.now(timezone.utc) + timedelta(days=7)
+    return utcnow_plus(days=7)
 
 
 class Organization(Base):
