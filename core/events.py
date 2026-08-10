@@ -74,11 +74,18 @@ def make_emitter(on_event: Optional[EventCallback], run_id: Optional[str] = None
     `on_event(event_type, payload)`; `make_emitter` wraps it so callers can just
     do `emit("agent.started", {...})` and get run_id/iteration/ts enrichment
     for free.
+
+    Idempotent: passing an existing emitter back in returns it unchanged, so
+    nested callers (e.g. agent_factory receiving the orchestrator's emitter)
+    preserve the outer run_id/scope instead of re-wrapping.
     """
+    if getattr(on_event, "_synapse_emitter", False):
+        return on_event
 
     def emit(event_type: str, payload: Dict[str, Any], iteration: Optional[int] = None) -> None:
         if on_event is None:
             return
         on_event(event_type, build_event(event_type, payload, run_id=run_id, iteration=iteration))
 
+    emit._synapse_emitter = True  # type: ignore[attr-defined]
     return emit

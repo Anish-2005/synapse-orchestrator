@@ -28,20 +28,13 @@ from api.settings import get_settings
 
 @pytest.fixture()
 def client():
-    from api.database import get_engine, get_sessionmaker, init_db, reset_engine
+    from api.database import Base, get_engine
 
-    db_path = "./test_synapse.db"
-    for suffix in ("", "-wal", "-shm"):
-        p = db_path + suffix
-        if os.path.exists(p):
-            os.remove(p)
-    init_db()
+    engine = get_engine()
+    Base.metadata.drop_all(bind=engine)
+    Base.metadata.create_all(bind=engine)
     with TestClient(app) as c:
         yield c
-    # release the SQLite file so the next test can recreate it
-    get_engine().dispose()
-    reset_engine()
-    get_sessionmaker.cache_clear()
 
 
 def _auth_headers(token: str) -> dict:

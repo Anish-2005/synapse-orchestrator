@@ -16,7 +16,7 @@ import threading
 import time
 from typing import Any, Dict, List, Optional
 
-USE_MOCK = os.environ.get("GROQ_API_KEY") is None
+USE_MOCK = not bool(os.environ.get("GROQ_API_KEY"))
 MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
 
 if not USE_MOCK:

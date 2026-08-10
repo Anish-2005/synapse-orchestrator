@@ -3,3 +3,4 @@ core/__pycache__
 cli/__pycache__
 api/__pycache__
 api/routers/__pycache__
+api/workers/__pycache__

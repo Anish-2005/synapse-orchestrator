@@ -80,7 +80,7 @@ def run(
             plan = meta_planner.generate_plan(task, feedback)
             emit(PLAN_GENERATED, {"plan": plan}, iteration=iteration)
 
-            graph = agent_factory.build_graph(plan, on_event=on_event, iteration=iteration)
+            graph = agent_factory.build_graph(plan, on_event=emit, iteration=iteration)
 
             state: SwarmState = {"task": task, "agent_outputs": {}, "plan": plan, "trace": []}
             result = graph.invoke(state)

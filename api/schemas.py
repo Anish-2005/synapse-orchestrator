@@ -88,11 +88,11 @@ class RunListOut(BaseModel):
 
 class IterationOut(BaseModel):
     iteration_number: int
-    plan: Optional[Dict[str, Any]]
-    report: Optional[str]
-    verdict: Optional[Dict[str, Any]]
-    trace: Optional[Any]
-    accepted: Optional[bool]
+    plan: Optional[Dict[str, Any]] = None
+    report: Optional[str] = None
+    verdict: Optional[Dict[str, Any]] = None
+    trace: Optional[Any] = None
+    accepted: Optional[bool] = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
