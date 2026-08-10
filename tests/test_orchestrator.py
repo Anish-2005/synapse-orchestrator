@@ -3,11 +3,12 @@ Runs entirely in mock mode -- no API key, no network, no cost.
 Proves: dynamic plan -> dynamic graph -> parallel execution -> synthesis -> critique
 all actually wire together correctly.
 """
-import sys
 import os
+import sys
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from src import meta_planner, agent_factory, critic
+from core import meta_planner, agent_factory, critic
 
 
 def test_plan_has_valid_dependency_structure():

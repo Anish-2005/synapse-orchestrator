@@ -56,12 +56,15 @@ def build_event(
     run_id: Optional[str] = None,
     iteration: Optional[int] = None,
 ) -> Dict[str, Any]:
-    """Enrich a raw payload with the canonical envelope fields (timestamp, scope)."""
-    event: Dict[str, Any] = {"type": event_type, "ts": time.time(), "payload": dict(payload)}
+    """
+    Enrich a raw payload with the canonical envelope fields (timestamp, scope).
+    The result is a single flattened dict: `{type, ts, run_id?, iteration?, ...fields}`.
+    """
+    event: Dict[str, Any] = {"type": event_type, "ts": time.time(), **payload}
     if run_id is not None:
         event["run_id"] = run_id
     if iteration is not None:
-        event["payload"]["iteration"] = iteration
+        event["iteration"] = iteration
     return event
 
 
