@@ -17,7 +17,7 @@ class Settings(BaseSettings):
 
     # --- firebase auth ----------------------------------------------------
     # Project id shown in the Firebase console. Empty disables /auth/firebase.
-    firebase_project_id: str = ""
+    firebase_project_id: str = "synapse-8ebfb"
 
     # --- infrastructure -------------------------------------------------
     database_url: str = "sqlite:///./synapse.db"

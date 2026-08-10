@@ -1,6 +1,7 @@
 "use client";
 
 import { API_URL, WS_TOKEN_KEY, WS_URL } from "./constants";
+import type { TokenOut } from "./types";
 
 export function getWsToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -32,6 +33,44 @@ export class ClientError extends Error {
   constructor(status: number, message: string) {
     super(message);
     this.status = status;
+  }
+}
+
+export async function exchangeFirebaseToken(
+  idToken: string,
+  extra?: { org_name?: string; invite_code?: string }
+): Promise<TokenOut> {
+  const res = await fetch("/api/auth/firebase", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id_token: idToken, ...extra }),
+  });
+  const data = (await res.json()) as TokenOut & { detail?: string };
+  if (!res.ok) throw new ClientError(res.status, data.detail ?? "Authentication failed");
+  return data;
+}
+
+export function firebaseErrorMessage(err: unknown): string {
+  const code = (err as { code?: string })?.code ?? "";
+  switch (code) {
+    case "auth/invalid-credential":
+    case "auth/wrong-password":
+    case "auth/user-not-found":
+    case "auth/invalid-email":
+      return "Invalid email or password.";
+    case "auth/email-already-in-use":
+      return "An account with that email already exists.";
+    case "auth/weak-password":
+      return "Password is too weak — use at least 6 characters.";
+    case "auth/popup-closed-by-user":
+    case "auth/cancelled-popup-request":
+      return "Google sign-in was cancelled.";
+    case "auth/account-exists-with-different-credential":
+      return "This email is already used by a different sign-in method.";
+    case "auth/network-request-failed":
+      return "Network error — check your connection.";
+    default:
+      return err instanceof Error ? err.message : "Authentication failed";
   }
 }
 

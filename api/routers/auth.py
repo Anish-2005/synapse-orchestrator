@@ -94,9 +94,13 @@ def firebase_login(req: FirebaseAuthRequest, db: Session = Depends(get_db)):
             detail="Firebase auth is not configured",
         )
 
-    claims = verify_id_token(req.id_token, settings.firebase_project_id)
+    claims, reason = verify_id_token(req.id_token, settings.firebase_project_id)
     if claims is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Firebase token")
+        log.warning("firebase login rejected", extra={"reason": reason})
+        detail = "Invalid Firebase token"
+        if not settings.is_production and reason:
+            detail = f"Invalid Firebase token: {reason}"
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=detail)
     email = claims.get("email", "").lower()
     if not email:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Firebase account has no email")

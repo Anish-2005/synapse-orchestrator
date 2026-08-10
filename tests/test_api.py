@@ -16,6 +16,7 @@ os.environ["JOB_DISPATCH"] = "inline"
 os.environ["DATABASE_URL"] = "sqlite:///./test_synapse.db"
 os.environ["JWT_SECRET"] = "test-secret"
 os.environ["FRONTEND_URL"] = "http://localhost:5173"
+os.environ["FIREBASE_PROJECT_ID"] = ""
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -278,6 +279,13 @@ def test_org_invite_flow(client):
                     headers=_auth_headers(member_token))
     assert r.status_code == 201
     _wait_terminal(client, r.json()["run_id"], _auth_headers(member_token))
+
+
+def test_firebase_auth_disabled_when_not_configured(client):
+    # FIREBASE_PROJECT_ID is unset in the test env, so the exchange endpoint
+    # must refuse cleanly instead of attempting verification.
+    r = client.post("/api/v1/auth/firebase", json={"id_token": "x" * 40})
+    assert r.status_code == 503
 
 
 def test_usage_summary(client):

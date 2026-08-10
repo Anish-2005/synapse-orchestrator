@@ -56,39 +56,45 @@ def _cert_to_public_key_pem(cert: str) -> str:
     ).decode("utf-8")
 
 
-def verify_id_token(id_token: str, project_id: str) -> Optional[Dict[str, Any]]:
+def verify_id_token(id_token: str, project_id: str):
     """
-    Verify a Firebase ID token and return its claims (or None).
+    Verify a Firebase ID token.
 
-    Requires the project id (the same value shown in the Firebase console /
-    web config), so it can check audience + issuer.
+    Returns a tuple: (claims, None) on success, (None, reason) on failure where
+    `reason` is a human-readable description of exactly which check failed.
     """
     try:
         header = jwt.get_unverified_header(id_token)
-        kid = header.get("kid")
-        if not kid:
-            return None
+    except jwt.PyJWTError as exc:
+        return None, f"malformed token header: {exc}"
 
+    kid = header.get("kid")
+    if not kid:
+        return None, "token header has no 'kid'"
+
+    try:
         certs = _fetch_certs()
-        cert = certs.get(kid)
-        if not cert:
-            log.warning("firebase cert not found for kid", extra={"kid": kid})
-            return None
+    except Exception as exc:  # noqa: BLE001
+        log.error("firebase signing-key fetch failed", extra={"error": str(exc)})
+        return None, f"could not fetch signing keys: {exc}"
 
+    cert = certs.get(kid)
+    if not cert:
+        return None, f"signing key '{kid}' not found among {len(certs)} cached keys"
+
+    try:
         claims = jwt.decode(
             id_token,
             key=_cert_to_public_key_pem(cert),
             algorithms=["RS256"],
             audience=project_id,
             issuer=f"https://securetoken.google.com/{project_id}",
-            options={"verify_aud": True, "verify_iss": True, "verify_exp": True},
+            leeway=60,
         )
-        if not claims.get("uid"):
-            return None
-        return claims
     except jwt.PyJWTError as exc:
-        log.warning("firebase token verification failed", extra={"error": str(exc)})
-        return None
-    except Exception as exc:  # noqa: BLE001
-        log.warning("firebase verification error", extra={"error": str(exc)})
-        return None
+        return None, str(exc)
+
+    if not claims.get("uid"):
+        return None, "token has no 'uid' claim"
+
+    return claims, None

@@ -5,6 +5,7 @@ const API_URL =
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: __dirname,
+  output: "standalone",
   async rewrites() {
     return [{ source: "/api/v1/:path*", destination: `${API_URL}/api/v1/:path*` }];
   },
