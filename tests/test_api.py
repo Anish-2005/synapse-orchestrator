@@ -1,0 +1,274 @@
+"""
+Full-stack API tests: auth, runs, events, streaming (WebSocket), org scoping,
+API keys, cancellation. Runs completely offline:
+  - mock LLM mode (no GROQ_API_KEY)
+  - SQLite database
+  - inline job dispatch (no Redis / Celery)
+"""
+import json
+import os
+import sys
+import time
+
+os.environ["GROQ_API_KEY"] = ""
+os.environ["REDIS_URL"] = ""
+os.environ["JOB_DISPATCH"] = "inline"
+os.environ["DATABASE_URL"] = "sqlite:///./test_synapse.db"
+os.environ["JWT_SECRET"] = "test-secret"
+os.environ["FRONTEND_URL"] = "http://localhost:5173"
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+import pytest
+from fastapi.testclient import TestClient
+
+from api.main import app
+from api.settings import get_settings
+
+
+@pytest.fixture()
+def client():
+    from api.database import get_engine, get_sessionmaker, init_db, reset_engine
+
+    db_path = "./test_synapse.db"
+    for suffix in ("", "-wal", "-shm"):
+        p = db_path + suffix
+        if os.path.exists(p):
+            os.remove(p)
+    init_db()
+    with TestClient(app) as c:
+        yield c
+    # release the SQLite file so the next test can recreate it
+    get_engine().dispose()
+    reset_engine()
+    get_sessionmaker.cache_clear()
+
+
+def _auth_headers(token: str) -> dict:
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_health():
+    with TestClient(app) as c:
+        assert c.get("/health").json()["status"] == "ok"
+        ready = c.get("/ready")
+        assert ready.status_code == 200
+        assert ready.json()["checks"]["database"] == "ok"
+
+
+def test_signup_login_me(client):
+    r = client.post("/api/v1/auth/signup", json={
+        "email": "admin@acme.io", "name": "Ada", "password": "supersecret123", "org_name": "Acme"
+    })
+    assert r.status_code == 201, r.text
+    token = r.json()["access_token"]
+    assert token
+
+    me = client.get("/api/v1/auth/me", headers=_auth_headers(token))
+    assert me.json()["email"] == "admin@acme.io"
+    assert me.json()["role"] == "admin"
+
+    login = client.post("/api/v1/auth/login", json={"email": "admin@acme.io", "password": "supersecret123"})
+    assert login.status_code == 200
+
+    bad = client.post("/api/v1/auth/login", json={"email": "admin@acme.io", "password": "wrongpassword"})
+    assert bad.status_code == 401
+
+    noauth = client.get("/api/v1/auth/me")
+    assert noauth.status_code == 401
+
+
+def test_run_lifecycle_emits_events_and_persists(client):
+    token = client.post("/api/v1/auth/signup", json={
+        "email": "ada@run.io", "name": "Ada", "password": "supersecret123", "org_name": "RunCo"
+    }).json()["access_token"]
+    h = _auth_headers(token)
+
+    r = client.post("/api/v1/runs", json={"task": "Should we expand into the EU market?", "max_iterations": 3}, headers=h)
+    assert r.status_code == 201, r.text
+    run_id = r.json()["run_id"]
+
+    # wait for completion (mock run is fast)
+    detail = None
+    for _ in range(100):
+        detail = client.get(f"/api/v1/runs/{run_id}", headers=h).json()
+        if detail["status"] in ("completed", "failed", "cancelled"):
+            break
+        time.sleep(0.1)
+    assert detail["status"] == "completed", detail
+    assert detail["passed"] is True
+    assert detail["iterations_completed"] == 2  # reject then accept
+    assert len(detail["iterations"]) == 2
+    assert detail["iterations"][0]["plan"]["agents"]
+
+    # full event stream persisted for replay
+    events = client.get(f"/api/v1/runs/{run_id}/events", headers=h).json()
+    types = [e["type"] for e in events]
+    assert "run.started" in types
+    assert "plan.generated" in types
+    assert "agent.started" in types
+    assert "agent.finished" in types
+    assert "synthesis.completed" in types
+    assert "critic.verdict" in types
+    assert "iteration.completed" in types
+    assert "run.rearchitecting" in types
+    assert "run.completed" in types
+
+    # run list
+    lst = client.get("/api/v1/runs", headers=h).json()
+    assert lst["total"] == 1
+    assert lst["runs"][0]["id"] == run_id
+
+
+def test_websocket_stream_delivers_live_events(client):
+    token = client.post("/api/v1/auth/signup", json={
+        "email": "ws@live.io", "name": "WS", "password": "supersecret123", "org_name": "LiveCo"
+    }).json()["access_token"]
+    h = _auth_headers(token)
+
+    r = client.post("/api/v1/runs", json={"task": "Should we expand into the EU market?", "max_iterations": 3}, headers=h)
+    run_id = r.json()["run_id"]
+
+    received = []
+    with client.websocket_connect(f"/api/v1/runs/{run_id}/stream?token={token}") as ws:
+        try:
+            while True:
+                msg = json.loads(ws.receive_text())
+                received.append(msg["type"])
+        except Exception:
+            pass  # server closed
+
+    assert "run.started" in received
+    assert "plan.generated" in received
+    assert "run.completed" in received
+    # every event delivered in stream appears in DB replay too
+    db_events = client.get(f"/api/v1/runs/{run_id}/events", headers=h).json()
+    assert {e["type"] for e in db_events}.issubset(set(received))
+
+
+def test_org_isolation_between_tenants(client):
+    t1 = client.post("/api/v1/auth/signup", json={
+        "email": "orga@iso.io", "name": "A", "password": "supersecret123", "org_name": "OrgA"
+    }).json()["access_token"]
+    t2 = client.post("/api/v1/auth/signup", json={
+        "email": "orgb@iso.io", "name": "B", "password": "supersecret123", "org_name": "OrgB"
+    }).json()["access_token"]
+
+    r1 = client.post("/api/v1/runs", json={"task": "Should we expand into the EU market?", "max_iterations": 3}, headers=_auth_headers(t1))
+    run_id = r1.json()["run_id"]
+
+    # org B cannot see org A's run
+    assert client.get(f"/api/v1/runs/{run_id}", headers=_auth_headers(t2)).status_code == 404
+    assert client.get("/api/v1/runs", headers=_auth_headers(t2)).json()["total"] == 0
+    assert client.delete(f"/api/v1/runs/{run_id}", headers=_auth_headers(t2)).status_code == 404
+
+
+def test_api_key_auth_and_revocation(client):
+    token = client.post("/api/v1/auth/signup", json={
+        "email": "key@co.io", "name": "Key", "password": "supersecret123", "org_name": "KeyCo"
+    }).json()["access_token"]
+    h = _auth_headers(token)
+
+    created = client.post("/api/v1/api-keys", json={"name": "ci"}, headers=h)
+    assert created.status_code == 201
+    key = created.json()["key"]
+    assert key.startswith("syn_live_")
+
+    # api key works as a principal
+    r = client.post("/api/v1/runs", json={"task": "Should we expand into the EU market?", "max_iterations": 3},
+                    headers={"Authorization": f"Bearer {key}"})
+    assert r.status_code == 201
+
+    # revoke, then it must fail
+    key_id = created.json()["id"]
+    assert client.delete(f"/api/v1/api-keys/{key_id}", headers=h).status_code == 204
+    assert client.get("/api/v1/runs", headers={"Authorization": f"Bearer {key}"}).status_code == 401
+
+
+def test_input_validation_and_concurrency_cap(client):
+    token = client.post("/api/v1/auth/signup", json={
+        "email": "v@val.io", "name": "V", "password": "supersecret123", "org_name": "ValCo"
+    }).json()["access_token"]
+    h = _auth_headers(token)
+
+    # too-short task
+    assert client.post("/api/v1/runs", json={"task": "hi", "max_iterations": 3}, headers=h).status_code == 422
+    # iteration cap
+    assert client.post("/api/v1/runs", json={"task": "A valid task description here", "max_iterations": 99}, headers=h).status_code == 422
+
+    # concurrent cap via org settings: set to 1, launch one, a second must 429
+    org = client.get("/api/v1/org", headers=h).json()
+    assert client.patch("/api/v1/org", json={"max_concurrent_runs": 1}, headers=h).status_code == 200
+
+    r1 = client.post("/api/v1/runs", json={"task": "First long-running style task for cap test", "max_iterations": 3}, headers=h)
+    assert r1.status_code == 201
+
+    r2 = client.post("/api/v1/runs", json={"task": "Second task should hit the concurrency cap", "max_iterations": 3}, headers=h)
+    assert r2.status_code == 429, r2.text
+
+
+def test_cancel_run(client):
+    token = client.post("/api/v1/auth/signup", json={
+        "email": "c@cancel.io", "name": "C", "password": "supersecret123", "org_name": "CancelCo"
+    }).json()["access_token"]
+    h = _auth_headers(token)
+
+    # first create a run and let it finish so we can verify cancel-after-completion is rejected
+    r = client.post("/api/v1/runs", json={"task": "Should we expand into the EU market?", "max_iterations": 3}, headers=h)
+    run_id = r.json()["run_id"]
+    for _ in range(100):
+        detail = client.get(f"/api/v1/runs/{run_id}", headers=h).json()
+        if detail["status"] in ("completed", "failed", "cancelled"):
+            break
+        time.sleep(0.1)
+    assert client.delete(f"/api/v1/runs/{run_id}", headers=h).status_code == 409  # already terminal
+
+    # cancel a queued run immediately
+    r2 = client.post("/api/v1/runs", json={"task": "Should we expand into the EU market?", "max_iterations": 3}, headers=h)
+    run2 = r2.json()["run_id"]
+    c = client.delete(f"/api/v1/runs/{run2}", headers=h)
+    assert c.status_code == 202
+    detail2 = client.get(f"/api/v1/runs/{run2}", headers=h).json()
+    assert detail2["status"] == "cancelled"
+
+
+def test_org_invite_flow(client):
+    admin = client.post("/api/v1/auth/signup", json={
+        "email": "boss@team.io", "name": "Boss", "password": "supersecret123", "org_name": "TeamCo"
+    }).json()["access_token"]
+    h = _auth_headers(admin)
+
+    invite = client.post("/api/v1/org/invites", json={"role": "member"}, headers=h)
+    assert invite.status_code == 201
+    code = invite.json()["code"]
+
+    member = client.post("/api/v1/auth/signup/invite", json={
+        "code": code, "email": "dev@team.io", "name": "Dev", "password": "supersecret123"
+    })
+    assert member.status_code == 201
+    member_token = member.json()["access_token"]
+
+    # member cannot admin
+    assert client.get("/api/v1/org", headers=_auth_headers(member_token)).status_code == 403
+    # but can submit runs
+    r = client.post("/api/v1/runs", json={"task": "Should we expand into the EU market?", "max_iterations": 3},
+                    headers=_auth_headers(member_token))
+    assert r.status_code == 201
+
+
+def test_usage_summary(client):
+    token = client.post("/api/v1/auth/signup", json={
+        "email": "u@usage.io", "name": "U", "password": "supersecret123", "org_name": "UsageCo"
+    }).json()["access_token"]
+    h = _auth_headers(token)
+    client.post("/api/v1/runs", json={"task": "Should we expand into the EU market?", "max_iterations": 3}, headers=h)
+    for _ in range(100):
+        s = client.get("/api/v1/usage/summary", headers=h).json()
+        if s["total_runs"] == 1 and s["runs_passed"] == 1:
+            break
+        time.sleep(0.1)
+    summary = client.get("/api/v1/usage/summary", headers=h).json()
+    assert summary["total_runs"] == 1
+    assert summary["runs_passed"] == 1
+    assert summary["per_day"] and summary["per_day"][0]["runs"] == 1
+    assert any(m["model"] == "llama-3.3-70b-versatile" for m in summary["per_model"])

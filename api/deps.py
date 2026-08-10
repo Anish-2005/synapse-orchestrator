@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from .database import get_db
 from .models import ApiKey, User
-from .security import decode_access_token, hash_api_key, verify_api_key
+from .security import decode_access_token, hash_api_key
 from .settings import get_settings
 
 log = logging.getLogger("synapse.auth")
@@ -53,6 +53,13 @@ def _from_api_key(token: str, db: Session) -> Optional[Principal]:
     return Principal(org_id=key.org_id, role=key.role, user_id=None, source="api_key")
 
 
+def authenticate_token(token: str, db: Session) -> Optional[Principal]:
+    """Validate a raw token (JWT or API key) for WebSocket/stream auth."""
+    if not token:
+        return None
+    return _from_jwt(token, db) or _from_api_key(token, db)
+
+
 def get_principal(
     authorization: Optional[str] = Header(default=None),
     x_api_key: Optional[str] = Header(default=None),
@@ -68,7 +75,7 @@ def get_principal(
     if not token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing credentials")
 
-    principal = _from_jwt(token, db) or _from_api_key(token, db)
+    principal = authenticate_token(token, db)
     if principal is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
     return principal
