@@ -1,12 +1,19 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 
-import { planFor, RunGraph, statusesFor } from "@/components/RunGraph";
+import { planFor, statusesFor } from "@/components/graph-utils";
 import { StatusBadge } from "@/components/StatusBadge";
 import { clientFetch } from "@/lib/client";
 import type { IterationOut, RunDetailOut, SynapseEvent } from "@/lib/types";
 import { useRunStream } from "@/lib/useRunStream";
+import { IconActivity, IconAlert, IconGitBranch, IconSquare } from "./icons";
+
+const RunGraph = dynamic(() => import("@/components/RunGraph").then((m) => m.RunGraph), {
+  ssr: false,
+  loading: () => <div className="graph-placeholder">Loading graph…</div>,
+});
 
 const ACTIVE = ["queued", "running"];
 
@@ -56,6 +63,7 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
   const { events, connected, ended } = useRunStream(run.id);
   const [selected, setSelected] = useState(0);
   const [cancelling, setCancelling] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelError, setCancelError] = useState("");
 
   const iterations = useMemo(() => {
@@ -66,6 +74,12 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
   useEffect(() => {
     setSelected((s) => (iterations > s ? iterations : s));
   }, [iterations]);
+
+  useEffect(() => {
+    if (!confirmCancel) return;
+    const t = setTimeout(() => setConfirmCancel(false), 3500);
+    return () => clearTimeout(t);
+  }, [confirmCancel]);
 
   const liveIterations: IterationOut[] = useMemo(() => {
     const out = run.iterations.map((i) => ({ ...i }));
@@ -108,8 +122,13 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
   );
 
   const cancel = async () => {
+    if (!confirmCancel) {
+      setConfirmCancel(true);
+      return;
+    }
     setCancelling(true);
     setCancelError("");
+    setConfirmCancel(false);
     try {
       await clientFetch(`/api/v1/runs/${run.id}`, { method: "DELETE" });
     } catch (err) {
@@ -125,10 +144,15 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
     <div className="run-grid">
       <section className="card graph-card">
         <div className="card-head">
-          <h2>
-            Team graph{" "}
-            <span className="muted">— iteration {selected || "—"}</span>
-          </h2>
+          <div>
+            <div className="card-title">
+              <span className="card-title-icon">
+                <IconGitBranch width={15} height={15} />
+              </span>
+              Team graph
+            </div>
+            <div className="card-desc">iteration {selected || "—"}</div>
+          </div>
           <div className="live-hint">
             {isActive && (connected ? <span className="pulse-dot" /> : <span className="pulse-dot dim" />)}
             <span className="muted">
@@ -146,9 +170,7 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
                 onClick={() => setSelected(i.iteration_number)}
               >
                 Iteration {i.iteration_number}
-                {i.accepted !== null && (
-                  <span className={`chip-dot ${i.accepted ? "ok" : "reject"}`} />
-                )}
+                {i.accepted !== null && <span className={`chip-dot ${i.accepted ? "ok" : "reject"}`} />}
               </button>
             ))}
           </div>
@@ -161,17 +183,35 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
           </div>
         ) : (
           <div className="graph-placeholder">
-            {isActive
-              ? "Planning the agent team…"
-              : "No plan recorded for this iteration."}
+            {isActive ? "Planning the agent team…" : "No plan recorded for this iteration."}
           </div>
         )}
 
         {isActive && (
           <div className="card-actions">
-            {cancelError && <span className="error">{cancelError}</span>}
-            <button className="btn danger" onClick={cancel} disabled={cancelling}>
-              {cancelling ? "Cancelling…" : "Cancel run"}
+            <div>
+              {cancelError && <span className="error">{cancelError}</span>}
+              {confirmCancel && !cancelError && (
+                <span className="muted" style={{ fontSize: 12 }}>
+                  Cancel the run? Agents may lose partial work.
+                </span>
+              )}
+            </div>
+            <button
+              className={`btn ${confirmCancel ? "danger" : "ghost"}`}
+              onClick={cancel}
+              disabled={cancelling}
+            >
+              {cancelling ? (
+                <>
+                  <span className="spinner" /> Cancelling…
+                </>
+              ) : (
+                <>
+                  <IconSquare width={14} height={14} />
+                  {confirmCancel ? "Confirm cancel" : "Cancel run"}
+                </>
+              )}
             </button>
           </div>
         )}
@@ -179,7 +219,15 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
 
       <section className="card event-card">
         <div className="card-head">
-          <h2>Verdicts</h2>
+          <div>
+            <div className="card-title">
+              <span className="card-title-icon">
+                <IconActivity width={15} height={15} />
+              </span>
+              Verdicts
+            </div>
+            <div className="card-desc">critic feedback per iteration</div>
+          </div>
         </div>
         {liveIterations.length === 0 ? (
           <p className="empty">Waiting for the first iteration…</p>
@@ -188,13 +236,22 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
             {liveIterations.map((i) => (
               <div key={i.iteration_number} className="verdict">
                 <div className="verdict-head">
-                  <span className="mono">iter {i.iteration_number}</span>
+                  <span className="mono" style={{ color: "var(--text)" }}>
+                    iter {i.iteration_number}
+                  </span>
                   {i.verdict ? (
-                    <StatusBadge status={i.verdict.passed ? "completed" : "failed"} />
+                    <>
+                      <span
+                        className={`score-ring${i.verdict.passed ? "" : " fail"}`}
+                        style={{ ["--p" as string]: String(Math.max(0, Math.min(100, Math.round((i.verdict.score ?? 0) * 10)))) }}
+                      >
+                        <span>{Math.round((i.verdict.score ?? 0) * 10)}</span>
+                      </span>
+                      <StatusBadge status={i.verdict.passed ? "completed" : "failed"} />
+                    </>
                   ) : (
                     <span className="badge muted">PENDING</span>
                   )}
-                  {i.verdict && <span className="mono muted">score {i.verdict.score}</span>}
                 </div>
                 {i.verdict?.feedback && <p className="verdict-feedback">{i.verdict.feedback}</p>}
                 {i.report && (
@@ -218,21 +275,29 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
 
       <section className="card event-card wide">
         <div className="card-head">
-          <h2>
-            Event stream{" "}
-            <span className="muted">— iteration {selected || "—"}</span>
-          </h2>
+          <div>
+            <div className="card-title">
+              <span className="card-title-icon">
+                <IconAlert width={15} height={15} />
+              </span>
+              Event stream
+            </div>
+            <div className="card-desc">iteration {selected || "—"}</div>
+          </div>
         </div>
         {filteredEvents.length === 0 ? (
           <p className="empty">No events yet.</p>
         ) : (
-          <ol className="event-log">
+          <ol className="timeline">
             {filteredEvents.map((e) => (
-              <li key={e.id} className={`event-row type-${e.type.replace(/\./g, "-")}`}>
-                <span className="event-id mono muted">#{e.id}</span>
-                <span className="event-label mono">{eventLabel(e)}</span>
+              <li key={e.id} className={`tl-item type-${e.type.replace(/\./g, "-")}`}>
+                <span className="tl-rail">
+                  <span className="tl-dot" />
+                  <span className="tl-line" />
+                </span>
+                <span className="event-label">{eventLabel(e)}</span>
                 {eventSummary(e) && <span className="event-summary">{eventSummary(e)}</span>}
-                <span className="event-ts mono muted">{new Date(e.ts * 1000).toLocaleTimeString()}</span>
+                <span className="event-ts">{new Date(e.ts * 1000).toLocaleTimeString()}</span>
               </li>
             ))}
           </ol>

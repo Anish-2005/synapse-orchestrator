@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { clientFetch } from "@/lib/client";
 import type { ApiKeyCreatedOut, ApiKeyOut, InviteOut, OrgOut } from "@/lib/types";
+import { IconCheck, IconCopy, IconKey, IconPlus, IconUsers } from "./icons";
 
 interface OrgAdminPanelProps {
   org: OrgOut;
@@ -21,6 +22,7 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
   const [onceKey, setOnceKey] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
 
   const saveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,16 +90,28 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
   const copy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
+      setCopied(text);
+      setTimeout(() => setCopied(null), 1600);
     } catch {
       /* clipboard unavailable */
     }
   };
 
+  const activeInvites = invites.filter((i) => !i.used_at);
+
   return (
     <>
-      <form className="card settings-form" onSubmit={saveSettings}>
+      <form className="card" onSubmit={saveSettings}>
         <div className="card-head">
-          <h2>Settings</h2>
+          <div>
+            <div className="card-title">
+              <span className="card-title-icon">
+                <IconKey width={15} height={15} />
+              </span>
+              Settings
+            </div>
+            <div className="card-desc">Workspace limits and identity</div>
+          </div>
         </div>
         <div className="form-grid">
           <label>
@@ -105,7 +119,7 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
             <input value={orgName} onChange={(e) => setOrgName(e.target.value)} />
           </label>
           <label>
-            Rate limit (requests / min)
+            Rate limit <span className="hint">(requests / min)</span>
             <input type="number" min={1} max={10000} value={rateLimit} onChange={(e) => setRateLimit(e.target.value)} />
           </label>
           <label>
@@ -113,47 +127,68 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
             <input type="number" min={1} max={100} value={maxConcurrent} onChange={(e) => setMaxConcurrent(e.target.value)} />
           </label>
         </div>
-        {error && <div className="error">{error}</div>}
+        {error && <div className="error" style={{ marginBottom: 12 }}>{error}</div>}
         <button className="btn primary" disabled={busy}>
-          {busy ? "Saving…" : "Save settings"}
+          {busy ? (
+            <>
+              <span className="spinner" /> Saving…
+            </>
+          ) : (
+            "Save settings"
+          )}
         </button>
       </form>
 
       <section className="card">
         <div className="card-head">
-          <h2>Invites</h2>
+          <div>
+            <div className="card-title">
+              <span className="card-title-icon">
+                <IconUsers width={15} height={15} />
+              </span>
+              Invites
+            </div>
+            <div className="card-desc">{activeInvites.length} active</div>
+          </div>
           <div className="inline-actions">
             <button className="btn ghost small" onClick={() => createInvite("member")}>
-              + Invite member
+              <IconPlus width={14} height={14} /> Member
             </button>
             <button className="btn ghost small" onClick={() => createInvite("admin")}>
-              + Invite admin
+              <IconPlus width={14} height={14} /> Admin
             </button>
           </div>
         </div>
-        {invites.length === 0 ? (
-          <p className="empty">No active invites. Create one to add teammates.</p>
+        {activeInvites.length === 0 ? (
+          <div className="empty">
+            <span className="empty-icon">
+              <IconUsers width={18} height={18} />
+            </span>
+            No active invites. Create one to add teammates.
+          </div>
         ) : (
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Code</th>
-                <th>Role</th>
-                <th>Expires</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {invites
-                .filter((i) => !i.used_at)
-                .map((i) => (
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Role</th>
+                  <th>Expires</th>
+                  <th className="row-actions" style={{ width: 0 }} />
+                </tr>
+              </thead>
+              <tbody>
+                {activeInvites.map((i) => (
                   <tr key={i.id}>
                     <td className="mono">{i.code}</td>
-                    <td>{i.role}</td>
+                    <td>
+                      <span className={`badge ${i.role === "admin" ? "admin" : "muted"}`}>{i.role}</span>
+                    </td>
                     <td className="muted">{new Date(i.expires_at).toLocaleDateString()}</td>
-                    <td className="row-actions">
+                    <td className="row-actions row-reveal">
                       <button className="btn ghost small" onClick={() => copy(i.code)}>
-                        Copy
+                        {copied === i.code ? <IconCheck width={13} height={13} /> : <IconCopy width={13} height={13} />}
+                        {copied === i.code ? "Copied" : "Copy"}
                       </button>
                       <button className="btn ghost small" onClick={() => revokeInvite(i.id)}>
                         Revoke
@@ -161,21 +196,31 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
                     </td>
                   </tr>
                 ))}
-            </tbody>
-          </table>
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 
       <section className="card">
         <div className="card-head">
-          <h2>API keys</h2>
+          <div>
+            <div className="card-title">
+              <span className="card-title-icon">
+                <IconKey width={15} height={15} />
+              </span>
+              API keys
+            </div>
+            <div className="card-desc">Programmatic access for CI and automation</div>
+          </div>
         </div>
         {onceKey && (
           <div className="once-key">
             <div className="once-key-label">New key — copy it now, it will not be shown again:</div>
             <code className="mono">{onceKey}</code>
             <button className="btn ghost small" onClick={() => copy(onceKey)}>
-              Copy
+              {copied === onceKey ? <IconCheck width={13} height={13} /> : <IconCopy width={13} height={13} />}
+              {copied === onceKey ? "Copied" : "Copy"}
             </button>
           </div>
         )}
@@ -190,38 +235,51 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
           </button>
         </form>
         {keys.length === 0 ? (
-          <p className="empty">No API keys yet.</p>
+          <div className="empty">
+            <span className="empty-icon">
+              <IconKey width={18} height={18} />
+            </span>
+            No API keys yet.
+          </div>
         ) : (
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Prefix</th>
-                <th>Role</th>
-                <th>Last used</th>
-                <th>Status</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {keys.map((k) => (
-                <tr key={k.id}>
-                  <td>{k.name}</td>
-                  <td className="mono">{k.prefix}…</td>
-                  <td>{k.role}</td>
-                  <td className="muted">{k.last_used_at ? new Date(k.last_used_at).toLocaleString() : "never"}</td>
-                  <td>{k.revoked_at ? <span className="badge status-cancelled">REVOKED</span> : <span className="badge status-completed">ACTIVE</span>}</td>
-                  <td className="row-actions">
-                    {!k.revoked_at && (
-                      <button className="btn ghost small" onClick={() => revokeKey(k.id)}>
-                        Revoke
-                      </button>
-                    )}
-                  </td>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Prefix</th>
+                  <th>Role</th>
+                  <th>Last used</th>
+                  <th>Status</th>
+                  <th className="row-actions" style={{ width: 0 }} />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {keys.map((k) => (
+                  <tr key={k.id}>
+                    <td>{k.name}</td>
+                    <td className="mono">{k.prefix}…</td>
+                    <td>{k.role}</td>
+                    <td className="muted">{k.last_used_at ? new Date(k.last_used_at).toLocaleString() : "never"}</td>
+                    <td>
+                      {k.revoked_at ? (
+                        <span className="badge status-cancelled">REVOKED</span>
+                      ) : (
+                        <span className="badge status-completed">ACTIVE</span>
+                      )}
+                    </td>
+                    <td className="row-actions row-reveal">
+                      {!k.revoked_at && (
+                        <button className="btn danger small" onClick={() => revokeKey(k.id)}>
+                          Revoke
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </>

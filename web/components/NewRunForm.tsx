@@ -5,6 +5,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 
 import { clientFetch } from "@/lib/client";
+import { IconArrowRight, IconSparkles } from "./icons";
 
 const EXAMPLES = [
   "Should we expand into the EU market?",
@@ -13,7 +14,8 @@ const EXAMPLES = [
   "Plan the launch strategy for a new product.",
 ];
 
-const EASE = [0.22, 1, 0.36, 1] as const;
+const EASE = [0.16, 1, 0.3, 1] as const;
+const MAX_LEN = 20000;
 
 export function NewRunForm() {
   const router = useRouter();
@@ -44,6 +46,8 @@ export function NewRunForm() {
     setError("");
   };
 
+  const pct = task.trim().length / MAX_LEN;
+
   return (
     <motion.form
       className="card run-form"
@@ -52,8 +56,8 @@ export function NewRunForm() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: EASE }}
     >
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <label className="grow">
+      <div className="grow">
+        <label>
           Task
           <textarea
             value={task}
@@ -61,19 +65,28 @@ export function NewRunForm() {
             placeholder="e.g. Should we expand into the EU market?"
             rows={3}
             minLength={5}
-            maxLength={20000}
+            maxLength={MAX_LEN}
             required
           />
         </label>
-        <div className="chip-row" style={{ marginTop: 10, marginBottom: 0 }}>
-          {EXAMPLES.map((ex) => (
-            <button key={ex} type="button" className="chip" onClick={() => pickExample(ex)}>
-              {ex.length > 34 ? `${ex.slice(0, 34)}…` : ex}
-            </button>
-          ))}
+        <div className="form-meta">
+          <div className="chip-row" style={{ marginTop: 0 }}>
+            <span className="hint" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+              <IconSparkles width={13} height={13} /> Try:
+            </span>
+            {EXAMPLES.map((ex) => (
+              <button key={ex} type="button" className="chip" onClick={() => pickExample(ex)}>
+                {ex.length > 30 ? `${ex.slice(0, 30)}…` : ex}
+              </button>
+            ))}
+          </div>
+          <span className={`char-count${pct > 0.95 ? " warn" : ""}`}>
+            {task.trim().length.toLocaleString()} / {MAX_LEN.toLocaleString()}
+          </span>
         </div>
       </div>
-      <label className="narrow">
+
+      <label>
         Max iterations
         <select value={maxIterations} onChange={(e) => setMaxIterations(Number(e.target.value))}>
           {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
@@ -82,13 +95,22 @@ export function NewRunForm() {
             </option>
           ))}
         </select>
+        <span className="field-hint">Retries if the critic rejects.</span>
       </label>
+
       <div className="run-form-actions">
         {error && <div className="error">{error}</div>}
         <button className="btn primary" disabled={busy || task.trim().length < 5}>
-          {busy ? "Starting…" : "Start run"}
+          {busy ? (
+            <>
+              <span className="spinner" /> Starting…
+            </>
+          ) : (
+            <>
+              Start run <IconArrowRight width={15} height={15} />
+            </>
+          )}
         </button>
-        <span className="char-count">{task.trim().length.toLocaleString()} / 20,000</span>
       </div>
     </motion.form>
   );

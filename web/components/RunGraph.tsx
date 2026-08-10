@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import {
   Background,
+  BackgroundVariant,
   Controls,
   Handle,
   MiniMap,
@@ -14,9 +15,8 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 
-import type { Plan, SynapseEvent } from "@/lib/types";
-
-export type AgentStatus = "pending" | "running" | "done" | "failed";
+import type { Plan } from "@/lib/types";
+import type { AgentStatus } from "./graph-utils";
 
 type AgentNodeData = { label: string; status: AgentStatus; synth?: boolean };
 
@@ -71,6 +71,8 @@ function layOut(plan: Plan | null, statuses: Record<string, AgentStatus>): { nod
   const nodes: Node[] = [];
   const edges: Edge[] = [];
 
+  const isFlow = (id: string) => statuses[id] === "running" || statuses[id] === "done";
+
   for (const a of agents) {
     const col = groups[layer[a.id]] ?? [];
     const idx = col.indexOf(a.id);
@@ -82,7 +84,7 @@ function layOut(plan: Plan | null, statuses: Record<string, AgentStatus>): { nod
       data: { label: a.role, status: statuses[a.id] ?? "pending" },
     });
     for (const dep of deps[a.id]) {
-      edges.push({ id: `${dep}->${a.id}`, source: dep, target: a.id, animated: true });
+      edges.push({ id: `${dep}->${a.id}`, source: dep, target: a.id, animated: isFlow(dep) });
     }
   }
 
@@ -93,56 +95,31 @@ function layOut(plan: Plan | null, statuses: Record<string, AgentStatus>): { nod
     data: { label: "Synthesizer", status: statuses["synthesis"] ?? "pending", synth: true },
   });
   for (const tid of terminal) {
-    edges.push({ id: `${tid}->synthesis`, source: tid, target: "synthesis", animated: true });
+    edges.push({ id: `${tid}->synthesis`, source: tid, target: "synthesis", animated: isFlow(tid) });
   }
 
   return { nodes, edges };
 }
 
-export function planFor(events: SynapseEvent[], iteration: number): Plan | null {
-  for (let i = events.length - 1; i >= 0; i--) {
-    const e = events[i];
-    if (e.type === "plan.generated" && (e.payload.iteration ?? 1) === iteration) {
-      return (e.payload.plan as Plan) ?? null;
-    }
-  }
-  return null;
-}
-
-export function statusesFor(events: SynapseEvent[], iteration: number): Record<string, AgentStatus> {
-  const map: Record<string, AgentStatus> = {};
-  for (const e of events) {
-    if ((e.payload.iteration ?? 1) !== iteration) continue;
-    switch (e.type) {
-      case "agent.started":
-        map[e.payload.agent_id as string] = "running";
-        break;
-      case "agent.finished":
-        map[e.payload.agent_id as string] = "done";
-        break;
-      case "agent.failed":
-        map[e.payload.agent_id as string] = "failed";
-        break;
-      case "synthesis.started":
-        map["synthesis"] = "running";
-        break;
-      case "synthesis.completed":
-        map["synthesis"] = "done";
-        break;
-      default:
-        break;
-    }
-  }
-  return map;
-}
-
 export function RunGraph({ plan, statuses }: { plan: Plan | null; statuses: Record<string, AgentStatus> }) {
   const { nodes, edges } = useMemo(() => layOut(plan, statuses), [plan, statuses]);
   return (
-    <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView>
-      <Background gap={24} color="#1b2431" />
+    <ReactFlow
+      nodes={nodes}
+      edges={edges}
+      nodeTypes={nodeTypes}
+      fitView
+      fitViewOptions={{ padding: 0.28 }}
+      defaultEdgeOptions={{ type: "smoothstep", markerEnd: { type: "arrowclosed", width: 12, height: 12 } }}
+    >
+      <Background variant={BackgroundVariant.Dots} gap={22} color="#1b2130" />
       <Controls showInteractive={false} />
-      <MiniMap nodeColor={(n) => (n.id === "synthesis" ? "#f5a623" : "#22d3ee")} />
+      <MiniMap
+        pannable
+        zoomable
+        maskColor="rgba(7, 8, 13, 0.72)"
+        nodeColor={(n) => (n.id === "synthesis" ? "#a78bfa" : "#6d7ef2")}
+      />
     </ReactFlow>
   );
 }

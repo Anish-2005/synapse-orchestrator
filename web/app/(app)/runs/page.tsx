@@ -12,7 +12,10 @@ export default async function RunsPage() {
         <div>
           <div className="page-eyebrow">Orchestration</div>
           <h1>Runs</h1>
-          <p className="sub">Submit a task; Synapse designs a bespoke agent team and re-architects it until the Critic passes.</p>
+          <p className="sub">
+            Submit a task; Synapse designs a bespoke agent team and re-architects it until the
+            Critic passes.
+          </p>
         </div>
       </header>
       <NewRunForm />

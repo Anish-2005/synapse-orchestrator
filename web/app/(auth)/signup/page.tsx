@@ -1,18 +1,23 @@
 "use client";
 
 import { createUserWithEmailAndPassword, signInWithPopup } from "firebase/auth";
+import { motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { exchangeFirebaseToken, firebaseErrorMessage, setWsToken } from "@/lib/client";
 import { auth, googleProvider } from "@/lib/firebase";
+import { IconEye, IconEyeOff } from "@/components/icons";
+
+const EASE = [0.16, 1, 0.3, 1] as const;
 
 export default function SignupPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
   const [orgName, setOrgName] = useState("");
   const [inviteCode, setInviteCode] = useState("");
   const [error, setError] = useState("");
@@ -58,13 +63,45 @@ export default function SignupPage() {
     }
   };
 
+  const toggle = (
+    <div style={{ position: "relative" }}>
+      <input
+        type={show ? "text" : "password"}
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        autoComplete="new-password"
+        minLength={6}
+        required
+        style={{ width: "100%", paddingRight: 40 }}
+      />
+      <button
+        type="button"
+        className="btn ghost icon"
+        onClick={() => setShow((s) => !s)}
+        aria-label={show ? "Hide password" : "Show password"}
+        style={{ position: "absolute", right: 4, top: "50%", transform: "translateY(-50%)", border: "none", background: "transparent" }}
+      >
+        {show ? <IconEyeOff width={15} height={15} /> : <IconEye width={15} height={15} />}
+      </button>
+    </div>
+  );
+
   return (
-    <form className="card auth-card" onSubmit={submit}>
+    <motion.form
+      className="card auth-card"
+      onSubmit={submit}
+      initial={{ opacity: 0, y: 16, scale: 0.99 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.38, ease: EASE }}
+    >
       <div className="auth-brand">
         <span className="brand-mark">◆</span>
         <span className="brand-name">SYNAPSE</span>
       </div>
-      <h1>Create account</h1>
+      <div>
+        <h1>Create account</h1>
+        <p className="auth-sub">Provision a workspace in under a minute</p>
+      </div>
       <label>
         Name
         <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
@@ -81,14 +118,8 @@ export default function SignupPage() {
       </label>
       <label>
         Password
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="new-password"
-          minLength={6}
-          required
-        />
+        {toggle}
+        <span className="field-hint">At least 6 characters</span>
       </label>
       <label>
         Organization {inviteCode.trim() ? "(joined via invite)" : ""}
@@ -104,9 +135,19 @@ export default function SignupPage() {
         Invite code <span className="hint">(optional — join an existing team)</span>
         <input value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} placeholder="…" />
       </label>
-      {error && <div className="error">{error}</div>}
+      {error && (
+        <div className="error" style={{ background: "var(--red-soft)", border: "1px solid rgba(244,122,134,0.3)", padding: "9px 12px", borderRadius: 8 }}>
+          {error}
+        </div>
+      )}
       <button className="btn primary" disabled={busy}>
-        {busy ? "Creating…" : "Create account"}
+        {busy ? (
+          <>
+            <span className="spinner" /> Creating…
+          </>
+        ) : (
+          "Create account"
+        )}
       </button>
       <div className="divider">
         <span>or</span>
@@ -138,6 +179,6 @@ export default function SignupPage() {
           Sign in
         </Link>
       </p>
-    </form>
+    </motion.form>
   );
 }
