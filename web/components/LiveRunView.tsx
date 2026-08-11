@@ -243,7 +243,7 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
                     <>
                       <span
                         className={`score-ring${i.verdict.passed ? "" : " fail"}`}
-                        style={{ ["--p" as string]: String(Math.max(0, Math.min(100, Math.round((i.verdict.score ?? 0) * 10)))) }}
+                        style={{ "--p": String(Math.max(0, Math.min(100, Math.round((i.verdict.score ?? 0) * 10)))) } as React.CSSProperties}
                       >
                         <span>{Math.round((i.verdict.score ?? 0) * 10)}</span>
                       </span>

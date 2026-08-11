@@ -1,9 +1,13 @@
 import { OrgAdminPanel } from "@/components/OrgAdminPanel";
-import { StatusBadge } from "@/components/StatusBadge";
+import { IconBuilding, IconUsers } from "@/components/icons";
 import { ApiError, fetchApiKeys, fetchInvites, fetchOrg } from "@/lib/server";
 import type { ApiKeyOut, InviteOut, OrgOut } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+function initials(name: string): string {
+  return name.trim().slice(0, 2).toUpperCase() || "?";
+}
 
 export default async function OrgPage() {
   let org: OrgOut | null = null;
@@ -20,10 +24,18 @@ export default async function OrgPage() {
     return (
       <div className="page">
         <header className="page-head">
-          <h1>Organization</h1>
+          <div>
+            <div className="page-eyebrow">Administration</div>
+            <h1>Organization</h1>
+          </div>
         </header>
         <section className="card">
-          <p className="empty">This area is restricted to organization administrators.</p>
+          <div className="empty">
+            <span className="empty-icon">
+              <IconBuilding width={18} height={18} />
+            </span>
+            This area is restricted to organization administrators.
+          </div>
         </section>
       </div>
     );
@@ -34,7 +46,7 @@ export default async function OrgPage() {
       <header className="page-head">
         <div>
           <div className="page-eyebrow">Administration</div>
-          <h1>Organization</h1>
+          <h1>{org.name}</h1>
           <p className="sub">Settings, members, invites, and API keys.</p>
         </div>
       </header>
@@ -43,14 +55,21 @@ export default async function OrgPage() {
 
       <section className="card">
         <div className="card-head">
-          <h2>Members</h2>
+          <div>
+            <div className="card-title">
+              <span className="card-title-icon">
+                <IconUsers width={15} height={15} />
+              </span>
+              Members
+            </div>
+            <div className="card-desc">{org.members.length} people in the workspace</div>
+          </div>
         </div>
         <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Email</th>
+                <th>Member</th>
                 <th>Role</th>
                 <th>Joined</th>
               </tr>
@@ -58,8 +77,17 @@ export default async function OrgPage() {
             <tbody>
               {org.members.map((m) => (
                 <tr key={m.id}>
-                  <td>{m.name}</td>
-                  <td className="mono">{m.email}</td>
+                  <td>
+                    <span className="member-row">
+                      <span className="member-avatar">{initials(m.name || m.email || "?")}</span>
+                      <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                        <span>{m.name}</span>
+                        <span className="mono muted" style={{ fontSize: 11 }}>
+                          {m.email}
+                        </span>
+                      </span>
+                    </span>
+                  </td>
                   <td>
                     <span className={`badge ${m.role === "admin" ? "admin" : "muted"}`}>{m.role}</span>
                   </td>

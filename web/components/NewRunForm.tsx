@@ -5,7 +5,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 
 import { clientFetch } from "@/lib/client";
-import { IconArrowRight, IconSparkles } from "./icons";
+import { IconArrowRight, IconBolt, IconSparkles } from "./icons";
 
 const EXAMPLES = [
   "Should we expand into the EU market?",
@@ -16,6 +16,8 @@ const EXAMPLES = [
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 const MAX_LEN = 20000;
+const MIN_ITER = 1;
+const MAX_ITER = 10;
 
 export function NewRunForm() {
   const router = useRouter();
@@ -41,76 +43,109 @@ export function NewRunForm() {
     }
   };
 
-  const pickExample = (text: string) => {
-    setTask(text);
-    setError("");
-  };
-
   const pct = task.trim().length / MAX_LEN;
+  const canSubmit = task.trim().length >= 5;
 
   return (
     <motion.form
-      className="card run-form"
+      className="card new-run"
       onSubmit={submit}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: EASE }}
     >
-      <div className="grow">
-        <label>
-          Task
-          <textarea
-            value={task}
-            onChange={(e) => setTask(e.target.value)}
-            placeholder="e.g. Should we expand into the EU market?"
-            rows={3}
-            minLength={5}
-            maxLength={MAX_LEN}
-            required
-          />
-        </label>
-        <div className="form-meta">
-          <div className="chip-row" style={{ marginTop: 0 }}>
-            <span className="hint" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-              <IconSparkles width={13} height={13} /> Try:
+      <div className="card-head">
+        <div>
+          <div className="card-title">
+            <span className="card-title-icon">
+              <IconBolt width={15} height={15} />
             </span>
-            {EXAMPLES.map((ex) => (
-              <button key={ex} type="button" className="chip" onClick={() => pickExample(ex)}>
-                {ex.length > 30 ? `${ex.slice(0, 30)}…` : ex}
-              </button>
-            ))}
+            New run
           </div>
-          <span className={`char-count${pct > 0.95 ? " warn" : ""}`}>
-            {task.trim().length.toLocaleString()} / {MAX_LEN.toLocaleString()}
-          </span>
+          <div className="card-desc">Describe an objective — Synapse assembles the team.</div>
         </div>
       </div>
 
-      <label>
-        Max iterations
-        <select value={maxIterations} onChange={(e) => setMaxIterations(Number(e.target.value))}>
-          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
-        <span className="field-hint">Retries if the critic rejects.</span>
-      </label>
+      <textarea
+        className="task-input"
+        value={task}
+        onChange={(e) => setTask(e.target.value)}
+        placeholder="Should we expand into the EU market?"
+        rows={4}
+        minLength={5}
+        maxLength={MAX_LEN}
+        required
+      />
 
-      <div className="run-form-actions">
-        {error && <div className="error">{error}</div>}
-        <button className="btn primary" disabled={busy || task.trim().length < 5}>
-          {busy ? (
-            <>
-              <span className="spinner" /> Starting…
-            </>
-          ) : (
-            <>
-              Start run <IconArrowRight width={15} height={15} />
-            </>
-          )}
-        </button>
+      <div className="suggestions">
+        <span className="suggest-label">
+          <IconSparkles width={13} height={13} /> Suggestions
+        </span>
+        {EXAMPLES.map((ex) => (
+          <button key={ex} type="button" className="chip" onClick={() => { setTask(ex); setError(""); }}>
+            {ex.length > 30 ? `${ex.slice(0, 30)}…` : ex}
+          </button>
+        ))}
+      </div>
+
+      {error && (
+        <div
+          className="error"
+          style={{
+            background: "var(--red-soft)",
+            border: "1px solid rgba(244,122,134,0.3)",
+            padding: "9px 12px",
+            borderRadius: 8,
+          }}
+        >
+          {error}
+        </div>
+      )}
+
+      <div className="form-foot">
+        <div className="iter-picker">
+          <span className="iter-label">Max iterations</span>
+          <div className="stepper">
+            <button
+              type="button"
+              onClick={() => setMaxIterations((n) => Math.max(MIN_ITER, n - 1))}
+              disabled={maxIterations <= MIN_ITER}
+              aria-label="Decrease iterations"
+            >
+              −
+            </button>
+            <span className="stepper-val">{maxIterations}</span>
+            <button
+              type="button"
+              onClick={() => setMaxIterations((n) => Math.min(MAX_ITER, n + 1))}
+              disabled={maxIterations >= MAX_ITER}
+              aria-label="Increase iterations"
+            >
+              +
+            </button>
+          </div>
+          <span className="iter-hint">retries if the critic rejects</span>
+        </div>
+
+        <div className="form-foot-right">
+          <span className="char-meter" title={`${task.trim().length.toLocaleString()} of ${MAX_LEN.toLocaleString()}`}>
+            <span className="meter">
+              <span style={{ width: `${Math.min(100, pct * 100)}%`, background: pct > 0.95 ? "var(--amber)" : undefined }} />
+            </span>
+            {task.trim().length.toLocaleString()} / {MAX_LEN.toLocaleString()}
+          </span>
+          <button className="btn primary" disabled={busy || !canSubmit}>
+            {busy ? (
+              <>
+                <span className="spinner" /> Starting…
+              </>
+            ) : (
+              <>
+                Start run <IconArrowRight width={15} height={15} />
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </motion.form>
   );

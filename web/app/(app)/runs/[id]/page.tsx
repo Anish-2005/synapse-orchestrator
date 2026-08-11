@@ -1,33 +1,12 @@
-"use client";
-
 import Link from "next/link";
-import { useState } from "react";
 
 import { LiveRunView } from "@/components/LiveRunView";
+import { RunIdCopy } from "@/components/RunIdCopy";
 import { PassedBadge, StatusBadge, formatCost, formatTokens, formatTs } from "@/components/StatusBadge";
-import { IconArrowLeft, IconCheck, IconCopy, IconCpu, IconHash, IconCoins } from "@/components/icons";
+import { IconArrowLeft, IconCoins, IconCpu, IconHash } from "@/components/icons";
 import { fetchRun } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
-
-function CopyId({ id }: { id: string }) {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(id);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
-    } catch {
-      /* clipboard unavailable */
-    }
-  };
-  return (
-    <button className="btn ghost small" onClick={copy} title="Copy run ID">
-      {copied ? <IconCheck width={14} height={14} /> : <IconCopy width={14} height={14} />}
-      <span className="mono">{id.slice(0, 8)}</span>
-    </button>
-  );
-}
 
 export default async function RunPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -45,7 +24,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           <h1>{run.task}</h1>
         </div>
         <div className="toolbar">
-          <CopyId id={run.id} />
+          <RunIdCopy id={run.id} />
         </div>
       </header>
 

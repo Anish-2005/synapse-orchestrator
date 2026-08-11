@@ -1,4 +1,5 @@
 import { formatCost, formatTokens } from "@/components/StatusBadge";
+import { IconCheckCircle, IconCoins, IconCpu, IconLayers, IconXCircle } from "@/components/icons";
 import { fetchUsage } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
@@ -19,35 +20,73 @@ export default async function UsagePage() {
 
       <section className="stat-grid">
         <div className="card stat">
+          <div className="stat-head">
+            <span className="stat-label">runs</span>
+            <span className="stat-icon">
+              <IconLayers width={15} height={15} />
+            </span>
+          </div>
           <span className="stat-value">{u.total_runs}</span>
-          <span className="stat-label">runs</span>
         </div>
         <div className="card stat">
+          <div className="stat-head">
+            <span className="stat-label">passed</span>
+            <span className="stat-icon">
+              <IconCheckCircle width={15} height={15} />
+            </span>
+          </div>
           <span className="stat-value ok">{u.runs_passed}</span>
-          <span className="stat-label">passed</span>
         </div>
         <div className="card stat">
+          <div className="stat-head">
+            <span className="stat-label">tokens</span>
+            <span className="stat-icon">
+              <IconCpu width={15} height={15} />
+            </span>
+          </div>
           <span className="stat-value accent">{formatTokens(u.total_tokens)}</span>
-          <span className="stat-label">tokens</span>
         </div>
         <div className="card stat">
+          <div className="stat-head">
+            <span className="stat-label">estimated cost</span>
+            <span className="stat-icon">
+              <IconCoins width={15} height={15} />
+            </span>
+          </div>
           <span className="stat-value accent">{formatCost(u.total_cost)}</span>
-          <span className="stat-label">estimated cost</span>
         </div>
       </section>
 
       <section className="card">
         <div className="card-head">
-          <h2>Runs per day</h2>
+          <div>
+            <div className="card-title">
+              <span className="card-title-icon">
+                <IconLayers width={15} height={15} />
+              </span>
+              Runs per day
+            </div>
+            <div className="card-desc">Last {u.days} days</div>
+          </div>
         </div>
         {u.per_day.length === 0 ? (
-          <p className="empty">No runs in the last {u.days} days.</p>
+          <div className="empty">
+            <span className="empty-icon">
+              <IconXCircle width={18} height={18} />
+            </span>
+            No runs in the last {u.days} days.
+          </div>
         ) : (
           <div className="bars">
             {u.per_day.map((d) => (
-              <div key={d.date} className="bar-col" title={`${d.date}: ${d.runs} runs, ${formatTokens(d.tokens)} tokens, ${formatCost(d.cost)}`}>
+              <div key={d.date} className="bar-col">
+                <div className="bar-tip">
+                  <strong>{d.date}</strong>
+                  <br />
+                  {d.runs} run{d.runs === 1 ? "" : "s"} · {formatTokens(d.tokens)} tokens · {formatCost(d.cost)}
+                </div>
                 <div className="bar" style={{ height: `${Math.max(4, (d.runs / maxRuns) * 100)}%` }} />
-                <span className="bar-label mono">{d.date.slice(5)}</span>
+                <span className="bar-label">{d.date.slice(5)}</span>
               </div>
             ))}
           </div>
@@ -57,7 +96,15 @@ export default async function UsagePage() {
       <div className="two-col">
         <section className="card">
           <div className="card-head">
-            <h2>By model</h2>
+            <div>
+              <div className="card-title">
+                <span className="card-title-icon">
+                  <IconCpu width={15} height={15} />
+                </span>
+                By model
+              </div>
+              <div className="card-desc">Token spend per model</div>
+            </div>
           </div>
           <div className="table-wrap">
             <table className="table">
@@ -87,7 +134,15 @@ export default async function UsagePage() {
 
         <section className="card">
           <div className="card-head">
-            <h2>By status</h2>
+            <div>
+              <div className="card-title">
+                <span className="card-title-icon">
+                  <IconLayers width={15} height={15} />
+                </span>
+                By status
+              </div>
+              <div className="card-desc">Outcome distribution</div>
+            </div>
           </div>
           <div className="table-wrap">
             <table className="table">
@@ -100,7 +155,11 @@ export default async function UsagePage() {
               <tbody>
                 {u.per_status.map((s) => (
                   <tr key={s.status}>
-                    <td>{s.status}</td>
+                    <td>
+                      <span className="badge muted" style={{ textTransform: "none" }}>
+                        {s.status}
+                      </span>
+                    </td>
                     <td>{s.runs}</td>
                   </tr>
                 ))}

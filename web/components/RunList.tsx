@@ -39,7 +39,7 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
             <span className="card-title-icon">
               <IconActivity width={15} height={15} />
             </span>
-            History
+            Recent runs
           </div>
           <div className="card-desc">{total} run{total === 1 ? "" : "s"} recorded</div>
         </div>
@@ -48,13 +48,17 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
         </button>
       </div>
 
-      <div className="chip-row" style={{ marginBottom: 14 }}>
+      <div className="segment" role="tablist" aria-label="Filter runs" style={{ marginBottom: 16 }}>
         {FILTERS.map((f) => (
-          <button key={f} className={`chip${filter === f ? " active" : ""}`} onClick={() => setFilter(f)}>
-            {f}
-            <span className={`chip-dot ${f === "running" ? "ok" : ""}`} style={{ opacity: 0.55, marginLeft: 2 }}>
-              {counts(f)}
-            </span>
+          <button
+            key={f}
+            role="tab"
+            aria-selected={filter === f}
+            className={filter === f ? "active" : ""}
+            onClick={() => setFilter(f)}
+          >
+            {f === "all" ? "All" : f}
+            <span className="seg-count">{counts(f)}</span>
           </button>
         ))}
       </div>
@@ -64,7 +68,9 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
           <span className="empty-icon">
             <IconClock width={18} height={18} />
           </span>
-          No runs here yet. Submit a task above and your team will start assembling.
+          <strong style={{ color: "var(--text-dim)" }}>No runs here yet.</strong>
+          <br />
+          Submit a task above and your agent team will start assembling.
         </div>
       ) : (
         <div className="table-wrap">
@@ -94,20 +100,13 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
                     onClick={() => router.push(`/runs/${r.id}`)}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    transition={{ duration: 0.3, delay: 0.06 + i * 0.025 }}
+                    transition={{ duration: 0.3, delay: 0.05 + i * 0.02 }}
                   >
                     <td className="task-cell">
                       <Link href={`/runs/${r.id}`} onClick={(e) => e.stopPropagation()}>
                         {r.task}
                       </Link>
-                      <span className="row-id mono muted">
-                        {r.id.slice(0, 8)}
-                        {r.status === "running" && (
-                          <span className="progress" title={`${r.iterations_completed}/${r.max_iterations} iterations`}>
-                            <span style={{ width: `${pct}%` }} />
-                          </span>
-                        )}
-                      </span>
+                      <span className="row-id mono muted">{r.id.slice(0, 8)}</span>
                     </td>
                     <td>
                       <StatusBadge status={r.status} />
@@ -118,6 +117,15 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
                     <td>
                       {r.iterations_completed}
                       <span className="muted">/{r.max_iterations}</span>
+                      {r.status === "running" && (
+                        <span
+                          className="progress"
+                          style={{ marginLeft: 8, verticalAlign: 1 }}
+                          title={`${r.iterations_completed}/${r.max_iterations} iterations`}
+                        >
+                          <span style={{ width: `${pct}%` }} />
+                        </span>
+                      )}
                     </td>
                     <td className="mono">{formatTokens(r.total_tokens)}</td>
                     <td className="mono">{formatCost(r.total_cost)}</td>
@@ -125,7 +133,13 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
                       {formatRel(r.created_at)}
                     </td>
                     <td className="row-actions row-reveal">
-                      <button className="btn ghost small" onClick={(e) => { e.stopPropagation(); router.push(`/runs/${r.id}`); }}>
+                      <button
+                        className="btn ghost small"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          router.push(`/runs/${r.id}`);
+                        }}
+                      >
                         Open
                       </button>
                     </td>
