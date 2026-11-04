@@ -2,16 +2,20 @@
 from __future__ import annotations
 
 import logging
+import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
 
-from ..cache import _invite, _org, _user, store
+from ..database import get_db
 from ..deps import Principal, current_user, get_principal
 from ..firebase import verify_id_token
+from ..models import Invite, Organization, User
+from ..repo import invite_repo, org_repo, user_repo
 from ..schemas import FirebaseAuthRequest, InviteSignupRequest, LoginRequest, SignupRequest, TokenOut, UserOut
-from ..security import create_access_token, hash_password, verify_password
+from ..security import create_access_token, hash_password, random_invite_code, verify_password
 from ..settings import get_settings
-from ..timeutil import utcnow
+from ..timeutil import utcnow, utcnow_plus
 
 log = logging.getLogger("synapse.auth")
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
@@ -23,49 +27,63 @@ def _token_for(user) -> TokenOut:
 
 
 @router.post("/signup", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
-def signup(req: SignupRequest):
-    existing = store.get_user_by_email(req.email)
+def signup(req: SignupRequest, db: Session = Depends(get_db)):
+    existing = user_repo.get_user_by_email(db, req.email)
     if existing:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
 
-    org = store.save_org(_org(req.org_name))
-    user = store.save_user(
-        _user(org.id, req.email, req.name, hash_password(req.password), role="admin")
+    org = org_repo.save_organization(db, Organization(name=req.org_name))
+    user = user_repo.save_user(
+        db,
+        User(
+            org_id=org.id,
+            email=req.email,
+            name=req.name,
+            password_hash=hash_password(req.password),
+            role="admin",
+        ),
     )
     log.info("org + admin created", extra={"org_id": org.id, "user_id": user.id})
     return _token_for(user)
 
 
 @router.post("/signup/invite", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
-def signup_with_invite(req: InviteSignupRequest):
-    invite = store.get_invite_by_code(req.code)
+def signup_with_invite(req: InviteSignupRequest, db: Session = Depends(get_db)):
+    invite = invite_repo.get_by_code(db, req.code)
     if invite is None or invite.used_at is not None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or used invite code")
     if invite.expires_at < utcnow():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invite expired")
 
-    existing = store.get_user_by_email(req.email)
+    existing = user_repo.get_user_by_email(db, req.email)
     if existing:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
 
-    user = store.save_user(
-        _user(invite.org_id, req.email, req.name, hash_password(req.password), role=invite.role)
+    user = user_repo.save_user(
+        db,
+        User(
+            org_id=invite.org_id,
+            email=req.email,
+            name=req.name,
+            password_hash=hash_password(req.password),
+            role=invite.role,
+        ),
     )
     invite.used_at = utcnow()
-    store.save_invite(invite)
+    invite_repo.save(db, invite)
     return _token_for(user)
 
 
 @router.post("/login", response_model=TokenOut)
-def login(req: LoginRequest):
-    user = store.get_user_by_email(req.email)
+def login(req: LoginRequest, db: Session = Depends(get_db)):
+    user = user_repo.get_user_by_email(db, req.email)
     if user is None or not verify_password(req.password, user.password_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
     return _token_for(user)
 
 
 @router.post("/firebase", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
-def firebase_login(req: FirebaseAuthRequest):
+def firebase_login(req: FirebaseAuthRequest, db: Session = Depends(get_db)):
     """
     Exchange a Firebase ID token (email/password or Google sign-in) for a
     Synapse JWT. Users are provisioned on first sign-in: a new email creates
@@ -91,21 +109,23 @@ def firebase_login(req: FirebaseAuthRequest):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Firebase account has no email")
     name = claims.get("name") or email.split("@")[0]
 
-    user = store.get_user_by_email(email)
+    user = user_repo.get_user_by_email(db, email)
     if user is None:
         if req.invite_code:
-            invite = store.get_invite_by_code(req.invite_code)
+            invite = invite_repo.get_by_code(db, req.invite_code)
             if invite is None or invite.used_at is not None or invite.expires_at < utcnow():
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or used invite code")
-            user = store.save_user(
-                _user(invite.org_id, email, name, password_hash="!", role=invite.role)
+            user = user_repo.save_user(
+                db,
+                User(org_id=invite.org_id, email=email, name=name, password_hash="!", role=invite.role),
             )
             invite.used_at = utcnow()
-            store.save_invite(invite)
+            invite_repo.save(db, invite)
         else:
-            org = store.save_org(_org(req.org_name or f"{email.split('@')[0]}'s Org"))
-            user = store.save_user(
-                _user(org.id, email, name, password_hash="!", role="admin")
+            org = org_repo.save_organization(db, Organization(name=req.org_name or f"{email.split('@')[0]}'s Org"))
+            user = user_repo.save_user(
+                db,
+                User(org_id=org.id, email=email, name=name, password_hash="!", role="admin"),
             )
         log.info("firebase user provisioned", extra={"org_id": user.org_id, "user_id": user.id})
 

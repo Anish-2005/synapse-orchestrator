@@ -4,9 +4,11 @@ from __future__ import annotations
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
 
-from ..cache import store
+from ..database import get_db
 from ..deps import Principal, get_principal
+from ..repo import run_repo
 from ..schemas import UsageSummaryOut
 from ..timeutil import utcnow
 
@@ -17,9 +19,10 @@ router = APIRouter(prefix="/api/v1/usage", tags=["usage"])
 def usage_summary(
     principal: Principal = Depends(get_principal),
     days: int = Query(default=30, ge=1, le=365),
+    db: Session = Depends(get_db),
 ):
     since = utcnow() - timedelta(days=days)
-    runs = store.list_all_runs(principal.org_id, since=since)
+    runs = run_repo.list_all_since(db, principal.org_id, since=since)
 
     total_tokens = sum(r.total_tokens for r in runs)
     tokens_in = sum(r.tokens_in for r in runs)

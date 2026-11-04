@@ -6,11 +6,14 @@ import logging
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect, status
+from sqlalchemy.orm import Session
 
-from ..cache import _run, store
+from ..database import SessionLocal, get_db
 from ..deps import Principal, authenticate_token, enforce_rate_limit, get_principal
 from ..dispatcher import dispatch_run
 from ..events import get_events_after
+from ..models import Run
+from ..repo import event_repo, iteration_repo, org_repo, run_repo
 from ..schemas import (
     EventOut,
     IterationOut,
@@ -34,21 +37,28 @@ POLL_INTERVAL = 0.25
 def create_run(
     req: RunCreateRequest,
     principal: Principal = Depends(get_principal),
+    db: Session = Depends(get_db),
 ):
     task = req.task.strip()
     if not task:
         raise HTTPException(status_code=422, detail="Task must not be blank")
 
-    active = store.count_runs(principal.org_id, ACTIVE_STATUSES)
-    org = store.get_org(principal.org_id)
+    active = run_repo.count_active_by_org(db, principal.org_id, ACTIVE_STATUSES)
+    org = org_repo.get_organization(db, principal.org_id)
     if active >= org.max_concurrent_runs:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail=f"Org concurrent-run cap ({org.max_concurrent_runs}) reached",
         )
 
-    run = store.save_run(
-        _run(principal.org_id, principal.user_id, task, req.max_iterations)
+    run = run_repo.save(
+        db,
+        Run(
+            org_id=principal.org_id,
+            user_id=principal.user_id,
+            task=task,
+            max_iterations=req.max_iterations,
+        ),
     )
 
     dispatch_run(run.id)
@@ -61,9 +71,10 @@ def list_runs(
     status_filter: Optional[str] = Query(default=None, alias="status"),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
+    db: Session = Depends(get_db),
 ):
-    total, rows = store.list_runs(
-        principal.org_id, status_filter, offset=(page - 1) * page_size, limit=page_size
+    total, rows = run_repo.list_by_org(
+        db, principal.org_id, status_filter, offset=(page - 1) * page_size, limit=page_size
     )
 
     return RunListOut(
@@ -75,15 +86,15 @@ def list_runs(
 
 
 @router.get("/{run_id}", response_model=RunDetailOut)
-def get_run(run_id: str, principal: Principal = Depends(get_principal)):
-    run = store.get_run(run_id)
+def get_run(run_id: str, principal: Principal = Depends(get_principal), db: Session = Depends(get_db)):
+    run = run_repo.get(db, run_id)
     if run is None or run.org_id != principal.org_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Run not found")
 
     return RunDetailOut(
         **RunOut.model_validate(run).model_dump(),
-        iterations=[_iteration_out(i) for i in store.list_iterations(run_id)],
-        events_count=store.count_events(run_id),
+        iterations=[_iteration_out(i) for i in iteration_repo.list_by_run(db, run_id)],
+        events_count=event_repo.count_events(db, run_id),
     )
 
 
@@ -100,14 +111,14 @@ def _iteration_out(row) -> IterationOut:
 
 
 @router.delete("/{run_id}", status_code=status.HTTP_202_ACCEPTED)
-def cancel_run(run_id: str, principal: Principal = Depends(get_principal)):
-    run = store.get_run(run_id)
+def cancel_run(run_id: str, principal: Principal = Depends(get_principal), db: Session = Depends(get_db)):
+    run = run_repo.get(db, run_id)
     if run is None or run.org_id != principal.org_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Run not found")
     if run.status not in ACTIVE_STATUSES:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Run is not cancellable")
     run.status = "cancelled"
-    store.save_run(run)
+    run_repo.save(db, run)
     log.info("run cancelled", extra={"run_id": run_id})
     return {"run_id": run_id, "status": "cancelled"}
 
@@ -118,8 +129,9 @@ def list_events(
     principal: Principal = Depends(get_principal),
     after_id: int = Query(default=0, ge=0),
     limit: int = Query(default=200, ge=1, le=1000),
+    db: Session = Depends(get_db),
 ):
-    run = store.get_run(run_id)
+    run = run_repo.get(db, run_id)
     if run is None or run.org_id != principal.org_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Run not found")
     return get_events_after(run_id, after_id, limit)
@@ -127,14 +139,19 @@ def list_events(
 
 # ---------------------------------------------------------------------------
 # Live stream. WebSocket because the flagship UI updates the graph in real
-# time as events arrive; every event is also kept in the in-memory store so a
-# late joiner is backfilled from it and a missed Redis message is recovered by
-# polling. Two delivery channels, one source of truth.
+# time as events arrive; every event is kept in the DB so a late joiner is
+# backfilled from it and a missed Redis message is recovered by polling.
+# Two delivery channels, one source of truth.
 # ---------------------------------------------------------------------------
 @router.websocket("/{run_id}/stream")
 async def run_stream(websocket: WebSocket, run_id: str, token: str = Query(default="")):
     principal = authenticate_token(token)
-    run = store.get_run(run_id)
+    db = SessionLocal()
+    try:
+        run = run_repo.get(db, run_id)
+    finally:
+        db.close()
+
     if principal is None or run is None or run.org_id != principal.org_id:
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
         return
@@ -160,10 +177,14 @@ async def run_stream(websocket: WebSocket, run_id: str, token: str = Query(defau
                         await websocket.send_json(data)
                         last_id = data["id"]
 
-            # durable path: poll the store for anything missed
+            # durable path: poll the DB for anything missed
             events = get_events_after(run_id, last_id)
-            current = store.get_run(run_id)
-            run_status = current.status if current else "unknown"
+            db2 = SessionLocal()
+            try:
+                current = run_repo.get(db2, run_id)
+                run_status = current.status if current else "unknown"
+            finally:
+                db2.close()
 
             for event in events:
                 await websocket.send_json(event)
