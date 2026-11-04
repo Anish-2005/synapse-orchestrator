@@ -9,7 +9,9 @@ from typing import Optional
 
 from fastapi import Depends, Header, HTTPException, Request, status
 
-from .cache import store
+from .database import SessionLocal
+from .models import ApiKey, User
+from .repo import org_repo, user_repo
 from .security import decode_access_token, hash_api_key
 from .settings import get_settings
 from .timeutil import utcnow
@@ -30,7 +32,11 @@ def _from_jwt(token: str) -> Optional[Principal]:
     payload = decode_access_token(token)
     if not payload:
         return None
-    user = store.get_user(payload.get("sub"))
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter(User.id == payload.get("sub")).first()
+    finally:
+        db.close()
     if user is None:
         return None
     return Principal(
@@ -43,12 +49,17 @@ def _from_jwt(token: str) -> Optional[Principal]:
 
 
 def _from_api_key(token: str) -> Optional[Principal]:
-    key = store.get_api_key_by_hash(hash_api_key(token))
-    if key is None or key.revoked_at is not None:
-        return None
-    key.last_used_at = utcnow()
-    store.save_api_key(key)
-    return Principal(org_id=key.org_id, role=key.role, user_id=None, source="api_key")
+    db = SessionLocal()
+    try:
+        key = db.query(ApiKey).filter(ApiKey.key_hash == hash_api_key(token)).first()
+        if key is None or key.revoked_at is not None:
+            return None
+        key.last_used_at = utcnow()
+        db.add(key)
+        db.commit()
+        return Principal(org_id=key.org_id, role=key.role, user_id=None, source="api_key")
+    finally:
+        db.close()
 
 
 def authenticate_token(token: str) -> Optional[Principal]:
@@ -87,7 +98,11 @@ def require_admin(principal: Principal = Depends(get_principal)) -> Principal:
 def current_user(principal: Principal = Depends(get_principal)):
     if principal.user_id is None:
         return None
-    return store.get_user(principal.user_id)
+    db = SessionLocal()
+    try:
+        return db.query(User).filter(User.id == principal.user_id).first()
+    finally:
+        db.close()
 
 
 # --- per-org rate limiting ----------------------------------------------------
@@ -118,7 +133,13 @@ def enforce_rate_limit(
     request: Request = None,
 ) -> None:
     """Per-org requests/minute limit. Uses Redis counters when available."""
-    org = store.get_org(principal.org_id)
+    db = SessionLocal()
+    try:
+        from .repo import org_repo as _org_repo
+        org = _org_repo.get_organization(db, principal.org_id)
+    finally:
+        db.close()
+
     if org is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found")
     limit = org.rate_limit_per_min
