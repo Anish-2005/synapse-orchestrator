@@ -36,6 +36,37 @@ def test_mock_critic_state_reset():
     assert json.loads(second)["passed"] is True
 
 
+def test_usage_sink_contextvar_isolation():
+    import threading
+
+    class FakeUsage:
+        prompt_tokens = 10
+        completion_tokens = 5
+        total_tokens = 15
+
+    results = {}
+
+    def worker(worker_id: str):
+        sink = []
+        llm.set_usage_sink(sink)
+        llm._record_usage("test-model", FakeUsage())
+        results[worker_id] = sink
+
+    t1 = threading.Thread(target=worker, args=("w1",))
+    t2 = threading.Thread(target=worker, args=("w2",))
+    t1.start()
+    t2.start()
+    t1.join()
+    t2.join()
+
+    assert len(results["w1"]) == 1
+    assert len(results["w2"]) == 1
+    assert results["w1"][0]["total_tokens"] == 15
+    assert results["w2"][0]["total_tokens"] == 15
+    # The parent thread's sink should remain unaffected
+    assert llm.get_usage_sink() is None
+
+
 if __name__ == "__main__":
     test_mock_mode_active_by_default()
     test_mock_response_is_deterministic()

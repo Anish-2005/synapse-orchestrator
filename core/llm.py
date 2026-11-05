@@ -8,6 +8,7 @@ Swap providers here if needed; nothing downstream changes.
 """
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import json
 import os
@@ -26,26 +27,26 @@ if not USE_MOCK:
 
 # --- usage tracking -------------------------------------------------------
 # call_llm appends a usage record per real (non-mock) call to whichever sink
-# is currently bound. The worker sets a fresh list around one orchestration run
-# and reads it afterwards to compute per-run token/cost. A single worker
-# executes one run at a time, so a module-level sink is safe here.
+# is currently bound. ContextVar isolates sinks across concurrent threads/tasks.
 _usage_lock = threading.Lock()
-_usage_sink: Optional[List[Dict[str, Any]]] = None
+_usage_sink_var: contextvars.ContextVar[Optional[List[Dict[str, Any]]]] = contextvars.ContextVar(
+    "usage_sink", default=None
+)
 
 
 def set_usage_sink(sink: Optional[List[Dict[str, Any]]]) -> None:
-    global _usage_sink
-    _usage_sink = sink
+    _usage_sink_var.set(sink)
 
 
 def get_usage_sink() -> Optional[List[Dict[str, Any]]]:
-    return _usage_sink
+    return _usage_sink_var.get()
 
 
 def _record_usage(model: str, usage: Any) -> None:
-    with _usage_lock:
-        if _usage_sink is not None:
-            _usage_sink.append(
+    sink = _usage_sink_var.get()
+    if sink is not None:
+        with _usage_lock:
+            sink.append(
                 {
                     "model": model,
                     "prompt_tokens": getattr(usage, "prompt_tokens", 0) or 0,
