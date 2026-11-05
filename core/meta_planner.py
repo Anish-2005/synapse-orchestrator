@@ -53,13 +53,18 @@ def generate_plan(task: str, feedback: str | None = None) -> dict:
 def _parse_json(raw: str) -> dict | None:
     raw = raw.strip()
     if raw.startswith("```"):
-        raw = raw.strip("`")
-        raw = raw.split("\n", 1)[1] if "\n" in raw else raw
+        lines = raw.splitlines()
+        if len(lines) >= 2 and lines[-1].strip().startswith("```"):
+            raw = "\n".join(lines[1:-1])
+        else:
+            raw = raw.strip("`")
+            if "\n" in raw:
+                raw = raw.split("\n", 1)[1]
     try:
-        return json.loads(raw)
+        return json.loads(raw.strip())
     except json.JSONDecodeError:
         start, end = raw.find("{"), raw.rfind("}")
-        if start != -1 and end != -1:
+        if start != -1 and end != -1 and end > start:
             try:
                 return json.loads(raw[start:end + 1])
             except json.JSONDecodeError:

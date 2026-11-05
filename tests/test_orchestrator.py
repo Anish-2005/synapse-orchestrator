@@ -37,6 +37,30 @@ def test_critic_returns_structured_verdict():
     print("✔ critic returns a structured, parseable verdict")
 
 
+def test_critic_fails_safe_on_malformed_json(monkeypatch):
+    from core import llm
+    monkeypatch.setattr(critic, "call_llm", lambda sys, prompt, max_tokens: "Here is your critique: NOT VALID JSON AT ALL")
+    verdict = critic.evaluate("task", "report")
+    assert verdict["passed"] is False
+    assert verdict["score"] == 0
+    assert "failing safely" in verdict["feedback"]
+    print("✔ critic fails safe on malformed JSON")
+
+
+def test_json_parsing_markdown_blocks():
+    from core.meta_planner import _parse_json as parse_plan
+    from core.critic import _parse_json as parse_critic
+
+    block = "```json\n{\"agents\": [{\"id\": \"a\", \"role\": \"A\"}]}\n```"
+    parsed = parse_plan(block)
+    assert parsed and "agents" in parsed
+
+    critic_block = "```json\n{\"passed\": true, \"score\": 9, \"feedback\": \"Good\"}\n```"
+    parsed_c = parse_critic(critic_block)
+    assert parsed_c and parsed_c["passed"] is True
+    print("✔ markdown code block parser extracts JSON cleanly")
+
+
 if __name__ == "__main__":
     test_plan_has_valid_dependency_structure()
     test_graph_builds_and_runs()

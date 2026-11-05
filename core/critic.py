@@ -22,20 +22,29 @@ def evaluate(task: str, report: str) -> dict:
     raw = call_llm(SYSTEM_PROMPT, prompt, max_tokens=400)
     result = _parse_json(raw)
     if not result:
-        result = {"passed": True, "score": 5, "feedback": "Could not parse critic output; defaulting to pass."}
+        result = {
+            "passed": False,
+            "score": 0,
+            "feedback": "Could not parse critic output; failing safely to trigger re-architecture.",
+        }
     return result
 
 
 def _parse_json(raw: str) -> dict | None:
     raw = raw.strip()
     if raw.startswith("```"):
-        raw = raw.strip("`")
-        raw = raw.split("\n", 1)[1] if "\n" in raw else raw
+        lines = raw.splitlines()
+        if len(lines) >= 2 and lines[-1].strip().startswith("```"):
+            raw = "\n".join(lines[1:-1])
+        else:
+            raw = raw.strip("`")
+            if "\n" in raw:
+                raw = raw.split("\n", 1)[1]
     try:
-        return json.loads(raw)
+        return json.loads(raw.strip())
     except json.JSONDecodeError:
         start, end = raw.find("{"), raw.rfind("}")
-        if start != -1 and end != -1:
+        if start != -1 and end != -1 and end > start:
             try:
                 return json.loads(raw[start:end + 1])
             except json.JSONDecodeError:
