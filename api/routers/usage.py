@@ -19,7 +19,7 @@ def usage_summary(
     days: int = Query(default=30, ge=1, le=365),
 ):
     since = utcnow() - timedelta(days=days)
-    runs = [r for r in store.list_runs(principal.org_id)[1] if r.created_at >= since]
+    runs = store.list_all_runs(principal.org_id, since=since)
 
     total_tokens = sum(r.total_tokens for r in runs)
     tokens_in = sum(r.tokens_in for r in runs)

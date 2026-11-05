@@ -296,3 +296,36 @@ def test_usage_summary(client):
     assert summary["runs_passed"] == 1
     assert summary["per_day"] and summary["per_day"][0]["runs"] == 1
     assert any(m["model"] == "llama-3.3-70b-versatile" for m in summary["per_model"])
+
+
+def test_usage_summary_exceeds_twenty_runs(client):
+    from api.cache import store, _run
+    from api.timeutil import utcnow
+
+    token = client.post("/api/v1/auth/signup", json={
+        "email": "bulk@usage.io", "name": "Bulk", "password": "supersecret123", "org_name": "BulkCo"
+    }).json()["access_token"]
+    h = _auth_headers(token)
+
+    me = client.get("/api/v1/auth/me", headers=h).json()
+    user = store.get_user(me["id"])
+    assert user is not None
+
+    # Inject 25 completed runs directly into store
+    for i in range(25):
+        run = _run(user.org_id, user.id, f"Bulk task {i}", max_iterations=1)
+        run.status = "completed"
+        run.passed = True
+        run.total_tokens = 1000
+        run.tokens_in = 700
+        run.tokens_out = 300
+        run.total_cost = 0.05
+        run.model = "llama-3.3-70b-versatile"
+        run.created_at = utcnow()
+        store.save_run(run)
+
+    summary = client.get("/api/v1/usage/summary", headers=h).json()
+    assert summary["total_runs"] == 25, f"Expected 25 runs aggregated, got {summary['total_runs']}"
+    assert summary["runs_passed"] == 25
+    assert summary["total_tokens"] == 25000
+    assert round(summary["total_cost"], 2) == 1.25

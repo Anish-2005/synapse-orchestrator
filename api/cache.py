@@ -222,6 +222,16 @@ class Store:
             rows.sort(key=lambda r: r.created_at, reverse=True)
             return len(rows), rows[offset : offset + limit]
 
+    def list_all_runs(
+        self, org_id: str, since: Optional[datetime] = None
+    ) -> list[Run]:
+        with self._lock:
+            rows = [r for r in self._runs.values() if r.org_id == org_id]
+            if since:
+                rows = [r for r in rows if r.created_at >= since]
+            rows.sort(key=lambda r: r.created_at, reverse=True)
+            return rows
+
     def count_runs(self, org_id: str, statuses: tuple[str, ...]) -> int:
         with self._lock:
             return sum(1 for r in self._runs.values() if r.org_id == org_id and r.status in statuses)
