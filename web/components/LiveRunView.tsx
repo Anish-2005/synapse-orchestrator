@@ -60,7 +60,7 @@ function eventSummary(e: SynapseEvent): string {
 }
 
 export function LiveRunView({ run }: { run: RunDetailOut }) {
-  const { events, connected, ended } = useRunStream(run.id);
+  const { events, connected, ended, reconnecting } = useRunStream(run.id);
   const [selected, setSelected] = useState(0);
   const [cancelling, setCancelling] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -156,7 +156,7 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
           <div className="live-hint">
             {isActive && (connected ? <span className="pulse-dot" /> : <span className="pulse-dot dim" />)}
             <span className="muted">
-              {ended ? "stream closed" : connected ? "live" : "connecting…"}
+              {ended ? "stream closed" : connected ? "live" : reconnecting ? "reconnecting…" : "connecting…"}
             </span>
           </div>
         </div>
