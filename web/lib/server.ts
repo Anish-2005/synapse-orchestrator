@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { API_URL, TOKEN_COOKIE } from "./constants";
+import { extractDetailMessage } from "./errors";
 import type {
   ApiKeyOut,
   InviteOut,
@@ -38,8 +39,8 @@ async function backend<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     let detail: string = res.statusText;
     try {
-      const body = (await res.json()) as { detail?: string };
-      detail = body.detail ?? detail;
+      const body = await res.json();
+      detail = extractDetailMessage(body, res.statusText);
     } catch {
       /* keep statusText */
     }

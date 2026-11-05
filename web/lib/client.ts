@@ -1,7 +1,10 @@
 "use client";
 
 import { API_URL, WS_TOKEN_KEY, WS_URL } from "./constants";
+import { extractDetailMessage } from "./errors";
 import type { TokenOut } from "./types";
+
+export { extractDetailMessage };
 
 export function getWsToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -45,9 +48,9 @@ export async function exchangeFirebaseToken(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ id_token: idToken, ...extra }),
   });
-  const data = (await res.json()) as TokenOut & { detail?: string };
-  if (!res.ok) throw new ClientError(res.status, data.detail ?? "Authentication failed");
-  return data;
+  const data = await res.json();
+  if (!res.ok) throw new ClientError(res.status, extractDetailMessage(data, "Authentication failed"));
+  return data as TokenOut;
 }
 
 export function firebaseErrorMessage(err: unknown): string {
@@ -86,8 +89,8 @@ export async function clientFetch<T>(path: string, init?: RequestInit): Promise<
   if (!res.ok) {
     let detail: string = res.statusText;
     try {
-      const body = (await res.json()) as { detail?: string };
-      detail = body.detail ?? detail;
+      const body = await res.json();
+      detail = extractDetailMessage(body, res.statusText);
     } catch {
       /* keep statusText */
     }
