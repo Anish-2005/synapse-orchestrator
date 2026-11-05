@@ -66,11 +66,16 @@ export function NewRunForm() {
         </div>
       </div>
 
+      <label htmlFor="task-input" className="sr-only">
+        Task objective
+      </label>
       <textarea
+        id="task-input"
         className="task-input"
         value={task}
         onChange={(e) => setTask(e.target.value)}
         placeholder="Should we expand into the EU market?"
+        aria-label="Task objective for the agent team"
         rows={4}
         minLength={5}
         maxLength={MAX_LEN}

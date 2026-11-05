@@ -114,17 +114,17 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
           </div>
         </div>
         <div className="form-grid">
-          <label>
+          <label htmlFor="org-name-input">
             Organization name
-            <input value={orgName} onChange={(e) => setOrgName(e.target.value)} />
+            <input id="org-name-input" value={orgName} onChange={(e) => setOrgName(e.target.value)} />
           </label>
-          <label>
+          <label htmlFor="rate-limit-input">
             Rate limit <span className="hint">(requests / min)</span>
-            <input type="number" min={1} max={10000} value={rateLimit} onChange={(e) => setRateLimit(e.target.value)} />
+            <input id="rate-limit-input" type="number" min={1} max={10000} value={rateLimit} onChange={(e) => setRateLimit(e.target.value)} />
           </label>
-          <label>
+          <label htmlFor="max-concurrent-input">
             Max concurrent runs
-            <input type="number" min={1} max={100} value={maxConcurrent} onChange={(e) => setMaxConcurrent(e.target.value)} />
+            <input id="max-concurrent-input" type="number" min={1} max={100} value={maxConcurrent} onChange={(e) => setMaxConcurrent(e.target.value)} />
           </label>
         </div>
         {error && <div className="error" style={{ marginBottom: 12 }}>{error}</div>}
@@ -225,10 +225,15 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
           </div>
         )}
         <form className="inline-form" onSubmit={createKey}>
+          <label htmlFor="new-key-name" className="sr-only">
+            API key name
+          </label>
           <input
+            id="new-key-name"
             value={newKeyName}
             onChange={(e) => setNewKeyName(e.target.value)}
             placeholder="Key name (e.g. ci)"
+            aria-label="API key name"
           />
           <button className="btn primary" disabled={!newKeyName.trim()}>
             Create key

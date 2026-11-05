@@ -19,7 +19,7 @@
   /* palette — text */
   --text: #eef1f8;
   --text-dim: #98a2b6;
-  --muted: #5c667a;
+  --muted: #8c9bb4;
 
   /* palette — accents */
   --indigo: #6d7ef2;
@@ -67,6 +67,23 @@
 
 * {
   box-sizing: border-box;
+}
+
+:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
 }
 
 html {
