@@ -4,6 +4,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Response, status
 
 from ..broker import redis_available
+from ..database import SessionLocal
 from ..settings import get_settings
 
 router = APIRouter(tags=["health"])
@@ -19,8 +20,15 @@ def readiness(response: Response):
     checks = {}
     ok = True
 
-    # In-memory store (the database was removed in favor of a local cache)
-    checks["cache"] = "ok"
+    # Database connectivity check
+    try:
+        db = SessionLocal()
+        db.execute(__import__("sqlalchemy").text("SELECT 1"))
+        db.close()
+        checks["db"] = "ok"
+    except Exception as exc:  # noqa: BLE001
+        checks["db"] = f"error: {exc}"
+        ok = False
 
     # Redis (only required when configured)
     if get_settings().redis_url:

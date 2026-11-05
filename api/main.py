@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from .database import init_db
 from .logging_conf import setup_logging
 from .routers import api_keys, auth, health, org, runs, usage
 from .settings import get_settings
@@ -17,7 +18,8 @@ log = logging.getLogger("synapse")
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     setup_logging()
-    log.info("synapse started (in-memory cache; no database)")
+    init_db()
+    log.info("synapse started (SQLAlchemy backend)")
     yield
 
 
