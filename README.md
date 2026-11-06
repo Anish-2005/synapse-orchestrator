@@ -60,10 +60,24 @@ new sign-up join an existing team.
 
 Every event is persisted to the `events` table (authoritative for replay) and
 published to Redis (`synapse:run:{run_id}`) as a fast path. A late-joining
-WebSocket client is backfilled from the DB and recovers missed messages by
-polling — two delivery channels, one source of truth.
+WebSocket client is backfilled from the DB with exponential-backoff auto-reconnect,
+recovering missed messages by polling — two delivery channels, one source of truth.
+
+## Features & Capabilities
+
+- **Self-Architecting Agent Swarm**: Meta-planner dynamically designs a bespoke LangGraph DAG per task.
+- **Critic Feedback Loop**: Validates outputs and triggers intelligent team re-architecting on failure.
+- **Production Database Architecture**: Fully backed by SQLAlchemy models (`Organization`, `User`, `ApiKey`, `Run`, `Iteration`, `AgentExecution`, `Event`, `Invite`) supporting PostgreSQL in production and WAL-mode SQLite in development/tests.
+- **Trace Export**: Download complete orchestration run histories and decision traces as structured JSON (`GET /api/v1/runs/{id}/export`).
+- **Live Real-Time Streaming**: Resilient WebSocket stream with automatic exponential-backoff reconnect and historical event backfilling.
+- **Enterprise Multi-Tenancy**: Org isolation, rate limiting (Redis/in-process fallback), API keys, and invite codes.
+- **WCAG 2.2 AA Accessibility**: Full keyboard navigation, screen-reader labels, compliant color contrast, and instant feedback states.
 
 ## Deployment
 
-`docker-compose.yml` runs the API, Celery worker, Postgres, Redis, and the
-built Next.js frontend (see the compose file for environment wiring).
+`docker-compose.yml` runs the API, Celery worker, Postgres 16, Redis 7, and the
+built Next.js frontend:
+
+```bash
+docker compose up --build -d
+```
