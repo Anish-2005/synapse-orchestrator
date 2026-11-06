@@ -393,3 +393,24 @@ def test_list_runs_search_filter(client):
     r3 = client.get("/api/v1/runs?search=nonexistent_xyz", headers=h).json()
     assert r3["total"] == 0
     assert len(r3["runs"]) == 0
+
+
+def test_export_run_trace(client):
+    token = client.post("/api/v1/auth/signup", json={
+        "email": "exporter@acme.io", "name": "Exporter", "password": "supersecret123", "org_name": "ExportCo"
+    }).json()["access_token"]
+    h = _auth_headers(token)
+
+    r = client.post("/api/v1/runs", json={"task": "Exportable test task", "max_iterations": 1}, headers=h)
+    run_id = r.json()["run_id"]
+    _wait_terminal(client, run_id, h)
+
+    res = client.get(f"/api/v1/runs/{run_id}/export", headers=h)
+    assert res.status_code == 200
+    assert "application/json" in res.headers["content-type"]
+    assert f"synapse-run-{run_id}.json" in res.headers.get("content-disposition", "")
+    data = res.json()
+    assert "run" in data
+    assert data["run"]["id"] == run_id
+    assert "iterations" in data
+    assert "events" in data

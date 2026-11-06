@@ -5,7 +5,7 @@ import asyncio
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, WebSocket, WebSocketDisconnect, status
 from sqlalchemy.orm import Session
 
 from ..database import SessionLocal, get_db
@@ -108,6 +108,41 @@ def _iteration_out(row) -> IterationOut:
         trace=row.trace_json,
         accepted=row.accepted,
         created_at=row.created_at,
+    )
+
+
+@router.get("/{run_id}/export")
+def export_run_trace(
+    run_id: str,
+    principal: Principal = Depends(get_principal),
+    db: Session = Depends(get_db),
+):
+    run = run_repo.get(db, run_id)
+    if run is None or run.org_id != principal.org_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Run not found")
+
+    iterations = iteration_repo.list_by_run(db, run_id)
+    events = event_repo.get_events_after(db, run_id, 0, limit=5000)
+
+    import json
+    payload = {
+        "run": RunOut.model_validate(run).model_dump(mode="json"),
+        "iterations": [_iteration_out(i).model_dump(mode="json") for i in iterations],
+        "events": [
+            {
+                "id": e.id,
+                "type": e.type,
+                "payload": e.payload_json,
+                "created_at": e.created_at.isoformat() if e.created_at else None,
+            }
+            for e in events
+        ],
+    }
+
+    return Response(
+        content=json.dumps(payload, indent=2),
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="synapse-run-{run_id}.json"'},
     )
 
 

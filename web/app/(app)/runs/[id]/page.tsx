@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { LiveRunView } from "@/components/LiveRunView";
 import { RunIdCopy } from "@/components/RunIdCopy";
+import { ExportTraceButton } from "@/components/ExportTraceButton";
 import { PassedBadge, StatusBadge, formatCost, formatTokens, formatTs } from "@/components/StatusBadge";
 import { IconArrowLeft, IconCoins, IconCpu, IconHash } from "@/components/icons";
 import { fetchRun } from "@/lib/server";
@@ -23,7 +24,8 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           </div>
           <h1>{run.task}</h1>
         </div>
-        <div className="toolbar">
+        <div className="toolbar" style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+          <ExportTraceButton id={run.id} />
           <RunIdCopy id={run.id} />
         </div>
       </header>
