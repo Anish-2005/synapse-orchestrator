@@ -4,8 +4,13 @@ import { fetchRuns } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
 
-export default async function RunsPage() {
-  const data = await fetchRuns();
+export default async function RunsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ search?: string; status?: string }>;
+}) {
+  const params = await searchParams;
+  const data = await fetchRuns(params?.status, params?.search);
   return (
     <div className="page">
       <header className="page-head">
