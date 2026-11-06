@@ -9,7 +9,7 @@ from typing import Optional
 
 from fastapi import Depends, Header, HTTPException, Request, status
 
-from .database import SessionLocal
+from . import database as _db
 from .models import ApiKey, User
 from .repo import org_repo, user_repo
 from .security import decode_access_token, hash_api_key
@@ -32,7 +32,7 @@ def _from_jwt(token: str) -> Optional[Principal]:
     payload = decode_access_token(token)
     if not payload:
         return None
-    db = SessionLocal()
+    db = _db.SessionLocal()
     try:
         user = db.query(User).filter(User.id == payload.get("sub")).first()
     finally:
@@ -49,7 +49,7 @@ def _from_jwt(token: str) -> Optional[Principal]:
 
 
 def _from_api_key(token: str) -> Optional[Principal]:
-    db = SessionLocal()
+    db = _db.SessionLocal()
     try:
         key = db.query(ApiKey).filter(ApiKey.key_hash == hash_api_key(token)).first()
         if key is None or key.revoked_at is not None:
@@ -98,7 +98,7 @@ def require_admin(principal: Principal = Depends(get_principal)) -> Principal:
 def current_user(principal: Principal = Depends(get_principal)):
     if principal.user_id is None:
         return None
-    db = SessionLocal()
+    db = _db.SessionLocal()
     try:
         return db.query(User).filter(User.id == principal.user_id).first()
     finally:
@@ -133,7 +133,7 @@ def enforce_rate_limit(
     request: Request = None,
 ) -> None:
     """Per-org requests/minute limit. Uses Redis counters when available."""
-    db = SessionLocal()
+    db = _db.SessionLocal()
     try:
         from .repo import org_repo as _org_repo
         org = _org_repo.get_organization(db, principal.org_id)
@@ -170,3 +170,4 @@ def enforce_rate_limit(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail=f"Org rate limit ({limit} req/min) exceeded",
         )
+

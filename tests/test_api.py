@@ -2,7 +2,7 @@
 Full-stack API tests: auth, runs, events, streaming (WebSocket), org scoping,
 API keys, cancellation. Runs completely offline:
   - mock LLM mode (no GROQ_API_KEY)
-  - in-memory cache (no database)
+  - SQLite in-memory database (no Postgres)
   - inline job dispatch (no Redis / Celery)
 """
 import json
@@ -16,23 +16,50 @@ os.environ["JOB_DISPATCH"] = "inline"
 os.environ["JWT_SECRET"] = "test-secret"
 os.environ["FRONTEND_URL"] = "http://localhost:5173"
 os.environ["FIREBASE_PROJECT_ID"] = ""
+os.environ["DATABASE_URL"] = "sqlite://"  # pure in-memory SQLite
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import pytest
 from fastapi.testclient import TestClient
 
+from api.database import Base, get_db, init_db, reset_engine, reset_sessionmaker
 from api.main import app
-from api.settings import get_settings
+from api.settings import get_settings, reset_settings
 
 
 @pytest.fixture()
-def client():
-    from api.cache import store
+def client(tmp_path):
+    """Each test gets a fresh SQLite database with WAL mode."""
+    db_file = tmp_path / "test.db"
+    db_url = f"sqlite:///{db_file.as_posix()}"
+    os.environ["DATABASE_URL"] = db_url
 
-    store.reset()
+    reset_settings()
+    reset_engine()
+    reset_sessionmaker()
+
+    # Create tables
+    init_db()
+
+    def override_get_db():
+        import api.database as _db_mod
+        db = _db_mod.SessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+
     with TestClient(app) as c:
         yield c
+
+    # Teardown
+    app.dependency_overrides.clear()
+    reset_engine()
+    reset_sessionmaker()
+    reset_settings()
 
 
 def _wait_terminal(client, run_id, headers, timeout=15.0):
@@ -54,7 +81,7 @@ def test_health():
         assert c.get("/health").json()["status"] == "ok"
         ready = c.get("/ready")
         assert ready.status_code == 200
-        assert ready.json()["checks"]["cache"] == "ok"
+        assert ready.json()["checks"]["db"] == "ok"
 
 
 def test_signup_login_me(client):
@@ -203,7 +230,6 @@ def test_input_validation_and_concurrency_cap(client):
     assert client.post("/api/v1/runs", json={"task": "A valid task description here", "max_iterations": 99}, headers=h).status_code == 422
 
     # concurrent cap via org settings: set to 1, launch one, a second must 429
-    org = client.get("/api/v1/org", headers=h).json()
     assert client.patch("/api/v1/org", json={"max_concurrent_runs": 1}, headers=h).status_code == 200
 
     r1 = client.post("/api/v1/runs", json={"task": "First long-running style task for cap test", "max_iterations": 3}, headers=h)
@@ -299,8 +325,10 @@ def test_usage_summary(client):
 
 
 def test_usage_summary_exceeds_twenty_runs(client):
-    from api.cache import store, _run
+    """Inject 25 completed runs directly via SQLAlchemy and verify usage aggregation."""
+    from api.models import Run
     from api.timeutil import utcnow
+    import api.database as _db_mod
 
     token = client.post("/api/v1/auth/signup", json={
         "email": "bulk@usage.io", "name": "Bulk", "password": "supersecret123", "org_name": "BulkCo"
@@ -308,21 +336,30 @@ def test_usage_summary_exceeds_twenty_runs(client):
     h = _auth_headers(token)
 
     me = client.get("/api/v1/auth/me", headers=h).json()
-    user = store.get_user(me["id"])
-    assert user is not None
+    org_id = client.get("/api/v1/org", headers=h).json()["id"]
 
-    # Inject 25 completed runs directly into store
-    for i in range(25):
-        run = _run(user.org_id, user.id, f"Bulk task {i}", max_iterations=1)
-        run.status = "completed"
-        run.passed = True
-        run.total_tokens = 1000
-        run.tokens_in = 700
-        run.tokens_out = 300
-        run.total_cost = 0.05
-        run.model = "llama-3.3-70b-versatile"
-        run.created_at = utcnow()
-        store.save_run(run)
+    # Inject 25 completed runs directly into the DB
+    db = _db_mod.SessionLocal()
+    try:
+        for i in range(25):
+            run = Run(
+                org_id=org_id,
+                user_id=me["id"],
+                task=f"Bulk task {i}",
+                max_iterations=1,
+                status="completed",
+                passed=True,
+                total_tokens=1000,
+                tokens_in=700,
+                tokens_out=300,
+                total_cost=0.05,
+                model="llama-3.3-70b-versatile",
+                created_at=utcnow(),
+            )
+            db.add(run)
+        db.commit()
+    finally:
+        db.close()
 
     summary = client.get("/api/v1/usage/summary", headers=h).json()
     assert summary["total_runs"] == 25, f"Expected 25 runs aggregated, got {summary['total_runs']}"

@@ -13,7 +13,7 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from .broker import publish_event
-from .database import SessionLocal
+from . import database as _db
 from .models import Event, Iteration, Run
 from .repo import event_repo, iteration_repo, run_repo
 from .timeutil import utcnow
@@ -82,7 +82,7 @@ def persist_and_publish(event: Dict[str, Any]) -> Dict[str, Any]:
     publish it to the run's Redis channel. Returns the serialized event dict.
     """
     run_id = event.get("run_id", "")
-    db = SessionLocal()
+    db = _db.SessionLocal()
     try:
         row: Event = event_repo.add_event(db, run_id, event.get("type", ""), event)
         _apply_side_effects(db, event)
@@ -102,7 +102,7 @@ def persist_and_publish(event: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def get_events_after(run_id: str, after_id: int, limit: int = 200) -> List[Dict[str, Any]]:
-    db = SessionLocal()
+    db = _db.SessionLocal()
     try:
         rows = event_repo.get_events_after(db, run_id, after_id, limit)
         return [serialize_event(r) for r in rows]
@@ -121,8 +121,9 @@ def serialize_event(row: Event) -> Dict[str, Any]:
 
 
 def load_run(run_id: str) -> Optional[Run]:
-    db = SessionLocal()
+    db = _db.SessionLocal()
     try:
         return run_repo.get(db, run_id)
     finally:
         db.close()
+

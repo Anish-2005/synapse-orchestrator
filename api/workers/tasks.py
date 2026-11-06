@@ -15,7 +15,7 @@ import logging
 
 from core import llm, orchestrator
 
-from ..database import SessionLocal
+from .. import database as _db
 from ..events import persist_and_publish
 from ..pricing import estimate_cost
 from ..repo import run_repo
@@ -31,7 +31,7 @@ def run_orchestration(run_id: str) -> None:
     llm.set_usage_sink(usage_sink)
 
     try:
-        db = SessionLocal()
+        db = _db.SessionLocal()
         try:
             run = run_repo.get(db, run_id)
             if run is None:
@@ -51,7 +51,7 @@ def run_orchestration(run_id: str) -> None:
             db.close()
 
         def cancellation_check() -> bool:
-            db2 = SessionLocal()
+            db2 = _db.SessionLocal()
             try:
                 current = run_repo.get(db2, run_id)
                 return bool(current and current.status == "cancelled")
@@ -77,7 +77,7 @@ def run_orchestration(run_id: str) -> None:
 
         accepted = any(h.get("verdict", {}).get("passed") for h in history)
 
-        db3 = SessionLocal()
+        db3 = _db.SessionLocal()
         try:
             run = run_repo.get(db3, run_id)
             if run is None:
@@ -104,7 +104,7 @@ def run_orchestration(run_id: str) -> None:
     except Exception as exc:  # noqa: BLE001
         log.exception("orchestration run failed", extra={"run_id": run_id})
         try:
-            db4 = SessionLocal()
+            db4 = _db.SessionLocal()
             try:
                 run = run_repo.get(db4, run_id)
                 if run and run.status != "cancelled":
@@ -137,3 +137,4 @@ def execute_run(run_id: str) -> None:
 from .celery_app import celery_app  # noqa: E402
 
 celery_app.task(name="synapse.execute_run")(execute_run)
+

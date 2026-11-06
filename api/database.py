@@ -48,6 +48,10 @@ def get_sessionmaker() -> sessionmaker:
     return sessionmaker(bind=get_engine(), autoflush=False, expire_on_commit=False)
 
 
+def reset_sessionmaker() -> None:
+    get_sessionmaker.cache_clear()
+
+
 def SessionLocal() -> Session:
     return get_sessionmaker()()
 
