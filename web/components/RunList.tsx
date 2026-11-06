@@ -22,8 +22,20 @@ function matches(run: RunOut, filter: (typeof FILTERS)[number]): boolean {
 export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
   const router = useRouter();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
+  const [search, setSearch] = useState("");
 
-  const visible = runs.filter((r) => matches(r, filter));
+  const visible = runs
+    .filter((r) => matches(r, filter))
+    .filter((r) => {
+      if (!search.trim()) return true;
+      const q = search.toLowerCase();
+      return (
+        r.task.toLowerCase().includes(q) ||
+        (r.model && r.model.toLowerCase().includes(q)) ||
+        r.id.toLowerCase().includes(q)
+      );
+    });
+
   const counts = (f: (typeof FILTERS)[number]) => runs.filter((r) => matches(r, f)).length;
 
   return (
@@ -41,26 +53,83 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
             </span>
             Recent runs
           </div>
-          <div className="card-desc">{total} run{total === 1 ? "" : "s"} recorded</div>
+          <div className="card-desc">
+            {total} run{total === 1 ? "" : "s"} recorded
+            {search && ` · ${visible.length} matching`}
+          </div>
         </div>
-        <button className="btn ghost small" onClick={() => router.refresh()}>
-          <IconRefresh width={14} height={14} /> Refresh
-        </button>
+        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+          <button className="btn ghost small" onClick={() => router.refresh()}>
+            <IconRefresh width={14} height={14} /> Refresh
+          </button>
+        </div>
       </div>
 
-      <div className="segment" role="tablist" aria-label="Filter runs" style={{ marginBottom: 16 }}>
-        {FILTERS.map((f) => (
-          <button
-            key={f}
-            role="tab"
-            aria-selected={filter === f}
-            className={filter === f ? "active" : ""}
-            onClick={() => setFilter(f)}
-          >
-            {f === "all" ? "All" : f}
-            <span className="seg-count">{counts(f)}</span>
-          </button>
-        ))}
+      <div
+        style={{
+          display: "flex",
+          gap: "0.75rem",
+          alignItems: "center",
+          marginBottom: 16,
+          flexWrap: "wrap",
+        }}
+      >
+        <div className="segment" role="tablist" aria-label="Filter runs" style={{ marginBottom: 0 }}>
+          {FILTERS.map((f) => (
+            <button
+              key={f}
+              role="tab"
+              aria-selected={filter === f}
+              className={filter === f ? "active" : ""}
+              onClick={() => setFilter(f)}
+            >
+              {f === "all" ? "All" : f}
+              <span className="seg-count">{counts(f)}</span>
+            </button>
+          ))}
+        </div>
+
+        <div style={{ position: "relative", flex: 1, minWidth: 200 }}>
+          <input
+            type="search"
+            placeholder="Search by task, model, or ID…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Filter runs by keyword"
+            style={{
+              width: "100%",
+              padding: "0.42rem 2rem 0.42rem 0.8rem",
+              borderRadius: "var(--r-sm)",
+              background: "var(--surface-2)",
+              border: "1px solid var(--border)",
+              color: "var(--text)",
+              fontSize: "0.83rem",
+              outline: "none",
+              transition: "border-color var(--d-fast) var(--ease)",
+            }}
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              aria-label="Clear search"
+              style={{
+                position: "absolute",
+                right: "0.5rem",
+                top: "50%",
+                transform: "translateY(-50%)",
+                background: "transparent",
+                border: "none",
+                color: "var(--muted)",
+                cursor: "pointer",
+                fontSize: "0.9rem",
+                padding: "0.2rem",
+              }}
+            >
+              ✕
+            </button>
+          )}
+        </div>
       </div>
 
       {visible.length === 0 ? (
@@ -68,9 +137,22 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
           <span className="empty-icon">
             <IconClock width={18} height={18} />
           </span>
-          <strong style={{ color: "var(--text-dim)" }}>No runs here yet.</strong>
+          <strong style={{ color: "var(--text-dim)" }}>
+            {search ? `No runs matching "${search}"` : "No runs here yet."}
+          </strong>
           <br />
-          Submit a task above and your agent team will start assembling.
+          {search ? (
+            <button
+              type="button"
+              className="btn ghost small"
+              onClick={() => setSearch("")}
+              style={{ marginTop: "0.75rem" }}
+            >
+              Clear search filter
+            </button>
+          ) : (
+            "Submit a task above and your agent team will start assembling."
+          )}
         </div>
       ) : (
         <div className="table-wrap">

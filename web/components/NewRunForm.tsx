@@ -74,6 +74,12 @@ export function NewRunForm() {
         className="task-input"
         value={task}
         onChange={(e) => setTask(e.target.value)}
+        onKeyDown={(e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && canSubmit && !busy) {
+            e.preventDefault();
+            submit(e);
+          }
+        }}
         placeholder="Should we expand into the EU market?"
         aria-label="Task objective for the agent team"
         rows={4}
@@ -139,7 +145,7 @@ export function NewRunForm() {
             </span>
             {task.trim().length.toLocaleString()} / {MAX_LEN.toLocaleString()}
           </span>
-          <button className="btn primary" disabled={busy || !canSubmit}>
+          <button className="btn primary" disabled={busy || !canSubmit} title="Submit task (Ctrl+Enter)">
             {busy ? (
               <>
                 <span className="spinner" /> Starting…

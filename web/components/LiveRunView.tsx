@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { planFor, statusesFor } from "@/components/graph-utils";
 import { StatusBadge } from "@/components/StatusBadge";
+import { CopyButton } from "@/components/CopyButton";
 import { clientFetch } from "@/lib/client";
 import type { IterationOut, RunDetailOut, SynapseEvent } from "@/lib/types";
 import { useRunStream } from "@/lib/useRunStream";
@@ -256,7 +257,10 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
                 {i.verdict?.feedback && <p className="verdict-feedback">{i.verdict.feedback}</p>}
                 {i.report && (
                   <details className="report">
-                    <summary>Report</summary>
+                    <summary style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <span>Report (Iteration {i.iteration_number})</span>
+                      <CopyButton text={i.report} label="Copy report" />
+                    </summary>
                     <pre>{i.report}</pre>
                   </details>
                 )}
@@ -266,8 +270,11 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
         )}
 
         {run.final_report && (
-          <div className="final-report">
-            <h3>Final report</h3>
+          <div className="final-report" style={{ marginTop: "1.25rem" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
+              <h3 style={{ margin: 0, fontSize: "0.95rem" }}>Final report</h3>
+              <CopyButton text={run.final_report} label="Copy report" />
+            </div>
             <pre>{run.final_report}</pre>
           </div>
         )}

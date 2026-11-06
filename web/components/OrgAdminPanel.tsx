@@ -22,11 +22,13 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
   const [onceKey, setOnceKey] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
 
   const saveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setSaved(false);
     setBusy(true);
     try {
       await clientFetch<OrgOut>("/api/v1/org", {
@@ -37,6 +39,8 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
           max_concurrent_runs: Number(maxConcurrent),
         }),
       });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save settings");
     } finally {
@@ -128,15 +132,22 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
           </label>
         </div>
         {error && <div className="error" style={{ marginBottom: 12 }}>{error}</div>}
-        <button className="btn primary" disabled={busy}>
-          {busy ? (
-            <>
-              <span className="spinner" /> Saving…
-            </>
-          ) : (
-            "Save settings"
+        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+          <button className="btn primary" disabled={busy}>
+            {busy ? (
+              <>
+                <span className="spinner" /> Saving…
+              </>
+            ) : (
+              "Save settings"
+            )}
+          </button>
+          {saved && (
+            <span style={{ color: "var(--green)", fontSize: "0.85rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
+              <IconCheck width={14} height={14} /> Settings saved
+            </span>
           )}
-        </button>
+        </div>
       </form>
 
       <section className="card">
