@@ -366,3 +366,30 @@ def test_usage_summary_exceeds_twenty_runs(client):
     assert summary["runs_passed"] == 25
     assert summary["total_tokens"] == 25000
     assert round(summary["total_cost"], 2) == 1.25
+
+
+def test_list_runs_search_filter(client):
+    token = client.post("/api/v1/auth/signup", json={
+        "email": "searcher@acme.io", "name": "Searcher", "password": "supersecret123", "org_name": "SearchCo"
+    }).json()["access_token"]
+    h = _auth_headers(token)
+
+    # Create distinct runs
+    client.post("/api/v1/runs", json={"task": "Design EU market expansion", "max_iterations": 1}, headers=h)
+    client.post("/api/v1/runs", json={"task": "Audit pricing model 2026", "max_iterations": 1}, headers=h)
+    client.post("/api/v1/runs", json={"task": "Design legacy monolith migration", "max_iterations": 1}, headers=h)
+
+    # Search for "design"
+    r = client.get("/api/v1/runs?search=design", headers=h).json()
+    assert r["total"] == 2
+    assert all("design" in run["task"].lower() for run in r["runs"])
+
+    # Search for "pricing"
+    r2 = client.get("/api/v1/runs?search=pricing", headers=h).json()
+    assert r2["total"] == 1
+    assert "pricing" in r2["runs"][0]["task"].lower()
+
+    # Search with no matches
+    r3 = client.get("/api/v1/runs?search=nonexistent_xyz", headers=h).json()
+    assert r3["total"] == 0
+    assert len(r3["runs"]) == 0

@@ -27,12 +27,15 @@ def list_by_org(
     db: Session,
     org_id: str,
     status: Optional[str] = None,
+    search: Optional[str] = None,
     offset: int = 0,
     limit: int = 20,
 ) -> Tuple[int, List[Run]]:
     query = db.query(Run).filter(Run.org_id == org_id)
     if status:
         query = query.filter(Run.status == status)
+    if search and search.strip():
+        query = query.filter(Run.task.ilike(f"%{search.strip()}%"))
     total = query.count()
     rows = query.order_by(Run.created_at.desc()).offset(offset).limit(limit).all()
     return total, rows

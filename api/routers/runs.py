@@ -69,12 +69,13 @@ def create_run(
 def list_runs(
     principal: Principal = Depends(get_principal),
     status_filter: Optional[str] = Query(default=None, alias="status"),
+    search: Optional[str] = Query(default=None, description="Filter runs by task keyword"),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
     total, rows = run_repo.list_by_org(
-        db, principal.org_id, status_filter, offset=(page - 1) * page_size, limit=page_size
+        db, principal.org_id, status_filter, search=search, offset=(page - 1) * page_size, limit=page_size
     )
 
     return RunListOut(
