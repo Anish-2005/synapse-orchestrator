@@ -23,9 +23,11 @@ def readiness(response: Response):
     # Database connectivity check
     try:
         db = SessionLocal()
-        db.execute(__import__("sqlalchemy").text("SELECT 1"))
-        db.close()
-        checks["db"] = "ok"
+        try:
+            db.execute(__import__("sqlalchemy").text("SELECT 1"))
+            checks["db"] = "ok"
+        finally:
+            db.close()
     except Exception as exc:  # noqa: BLE001
         checks["db"] = f"error: {exc}"
         ok = False
