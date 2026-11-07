@@ -8,12 +8,25 @@ import { clientFetch } from "@/lib/client";
 import { IconArrowRight, IconBolt, IconSparkles } from "./icons";
 
 const EXAMPLES = [
-  "Should we expand into the EU market?",
-  "Design a migration plan for our legacy monolith.",
-  "Audit our pricing model for 2026.",
-  "Plan the launch strategy for a new product.",
+  {
+    category: "Strategy",
+    task: "Should we expand our B2B SaaS into the European market this quarter?",
+  },
+  {
+    category: "Architecture",
+    task: "Design a fault-tolerant event-driven migration plan for our legacy monolithic service.",
+  },
+  {
+    category: "Pricing",
+    task: "Audit our subscription tiers and propose an enterprise usage-based pricing model.",
+  },
+  {
+    category: "Security",
+    task: "Perform a threat model and compliance review for zero-trust API access.",
+  },
 ];
 
+const ITERATION_PRESETS = [1, 2, 3, 5, 8];
 const EASE = [0.16, 1, 0.3, 1] as const;
 const MAX_LEN = 20000;
 const MIN_ITER = 1;
@@ -28,6 +41,7 @@ export function NewRunForm() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!task.trim() || busy) return;
     setError("");
     setBusy(true);
     try {
@@ -60,41 +74,79 @@ export function NewRunForm() {
             <span className="card-title-icon">
               <IconBolt width={15} height={15} />
             </span>
-            New run
+            New orchestration run
           </div>
-          <div className="card-desc">Describe an objective — Synapse assembles the team.</div>
+          <div className="card-desc">
+            Define an objective — Synapse dynamically composes, executes, and evaluates a multi-agent team.
+          </div>
         </div>
       </div>
 
-      <label htmlFor="task-input" className="sr-only">
-        Task objective
-      </label>
-      <textarea
-        id="task-input"
-        className="task-input"
-        value={task}
-        onChange={(e) => setTask(e.target.value)}
-        onKeyDown={(e) => {
-          if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && canSubmit && !busy) {
-            e.preventDefault();
-            submit(e);
-          }
-        }}
-        placeholder="Should we expand into the EU market?"
-        aria-label="Task objective for the agent team"
-        rows={4}
-        minLength={5}
-        maxLength={MAX_LEN}
-        required
-      />
+      <div style={{ position: "relative" }}>
+        <label htmlFor="task-input" className="sr-only">
+          Task objective
+        </label>
+        <textarea
+          id="task-input"
+          className="task-input"
+          value={task}
+          onChange={(e) => setTask(e.target.value)}
+          onKeyDown={(e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && canSubmit && !busy) {
+              e.preventDefault();
+              submit(e);
+            }
+          }}
+          placeholder="E.g. Analyze market entry risks and architect a microservices transition roadmap..."
+          aria-label="Task objective for the agent team"
+          rows={4}
+          minLength={5}
+          maxLength={MAX_LEN}
+          required
+        />
+        {task && (
+          <button
+            type="button"
+            onClick={() => setTask("")}
+            title="Clear prompt"
+            style={{
+              position: "absolute",
+              right: 12,
+              top: 12,
+              background: "rgba(18, 20, 29, 0.75)",
+              border: "1px solid var(--border)",
+              color: "var(--muted)",
+              borderRadius: "4px",
+              padding: "2px 6px",
+              cursor: "pointer",
+              fontSize: "11px",
+            }}
+          >
+            Clear
+          </button>
+        )}
+      </div>
 
-      <div className="suggestions">
+      {/* Suggestion Chips */}
+      <div className="suggestions" style={{ marginTop: 10 }}>
         <span className="suggest-label">
-          <IconSparkles width={13} height={13} /> Suggestions
+          <IconSparkles width={13} height={13} /> Examples
         </span>
         {EXAMPLES.map((ex) => (
-          <button key={ex} type="button" className="chip" onClick={() => { setTask(ex); setError(""); }}>
-            {ex.length > 30 ? `${ex.slice(0, 30)}…` : ex}
+          <button
+            key={ex.category}
+            type="button"
+            className="chip"
+            onClick={() => {
+              setTask(ex.task);
+              setError("");
+            }}
+            title={ex.task}
+          >
+            <span style={{ color: "var(--indigo)", fontWeight: 600, marginRight: 4 }}>
+              {ex.category}:
+            </span>
+            {ex.task.slice(0, 32)}…
           </button>
         ))}
       </div>
@@ -107,52 +159,74 @@ export function NewRunForm() {
             border: "1px solid rgba(244,122,134,0.3)",
             padding: "9px 12px",
             borderRadius: 8,
+            marginTop: 10,
           }}
         >
           {error}
         </div>
       )}
 
-      <div className="form-foot">
+      {/* Form Footer Controls */}
+      <div className="form-foot" style={{ marginTop: 14 }}>
         <div className="iter-picker">
-          <span className="iter-label">Max iterations</span>
-          <div className="stepper">
-            <button
-              type="button"
-              onClick={() => setMaxIterations((n) => Math.max(MIN_ITER, n - 1))}
-              disabled={maxIterations <= MIN_ITER}
-              aria-label="Decrease iterations"
-            >
-              −
-            </button>
-            <span className="stepper-val">{maxIterations}</span>
-            <button
-              type="button"
-              onClick={() => setMaxIterations((n) => Math.min(MAX_ITER, n + 1))}
-              disabled={maxIterations >= MAX_ITER}
-              aria-label="Increase iterations"
-            >
-              +
-            </button>
+          <span className="iter-label">Critic Retries</span>
+          <div className="segment" style={{ marginBottom: 0 }}>
+            {ITERATION_PRESETS.map((p) => (
+              <button
+                key={p}
+                type="button"
+                className={maxIterations === p ? "active" : ""}
+                onClick={() => setMaxIterations(p)}
+                style={{ padding: "3px 9px", fontSize: "12px" }}
+              >
+                {p}
+              </button>
+            ))}
           </div>
-          <span className="iter-hint">retries if the critic rejects</span>
+          <span className="iter-hint">max passes if critic rejects</span>
         </div>
 
         <div className="form-foot-right">
-          <span className="char-meter" title={`${task.trim().length.toLocaleString()} of ${MAX_LEN.toLocaleString()}`}>
+          <span
+            className="char-meter"
+            title={`${task.trim().length.toLocaleString()} of ${MAX_LEN.toLocaleString()}`}
+          >
             <span className="meter">
-              <span style={{ width: `${Math.min(100, pct * 100)}%`, background: pct > 0.95 ? "var(--amber)" : undefined }} />
+              <span
+                style={{
+                  width: `${Math.min(100, pct * 100)}%`,
+                  background: pct > 0.95 ? "var(--amber)" : undefined,
+                }}
+              />
             </span>
-            {task.trim().length.toLocaleString()} / {MAX_LEN.toLocaleString()}
+            {task.trim().length.toLocaleString()} chars
           </span>
-          <button className="btn primary" disabled={busy || !canSubmit} title="Submit task (Ctrl+Enter)">
+
+          <button
+            type="submit"
+            className="btn primary"
+            disabled={busy || !canSubmit}
+            title="Submit task (Ctrl+Enter or Cmd+Enter)"
+          >
             {busy ? (
               <>
-                <span className="spinner" /> Starting…
+                <span className="spinner" /> Assembling team…
               </>
             ) : (
               <>
                 Start run <IconArrowRight width={15} height={15} />
+                <kbd
+                  style={{
+                    marginLeft: 4,
+                    fontSize: "10px",
+                    opacity: 0.75,
+                    border: "1px solid rgba(0,0,0,0.3)",
+                    padding: "1px 4px",
+                    borderRadius: "3px",
+                  }}
+                >
+                  ↵
+                </kbd>
               </>
             )}
           </button>
