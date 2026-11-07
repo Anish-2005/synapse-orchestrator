@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 
 import { PassedBadge, StatusBadge, formatCost, formatRel, formatTokens } from "@/components/StatusBadge";
 import type { RunOut } from "@/lib/types";
-import { IconActivity, IconClock, IconRefresh } from "./icons";
+import { IconActivity, IconClock, IconCpu, IconLayers, IconRefresh } from "./icons";
 
 const FILTERS = ["all", "running", "queued", "completed", "failed", "cancelled"] as const;
 
@@ -23,6 +23,7 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
   const router = useRouter();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const [search, setSearch] = useState("");
+  const [viewMode, setViewMode] = useState<"table" | "cards">("table");
 
   const visible = runs
     .filter((r) => matches(r, filter))
@@ -38,6 +39,14 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
 
   const counts = (f: (typeof FILTERS)[number]) => runs.filter((r) => matches(r, f)).length;
 
+  // Aggregate metrics across recorded runs
+  const completedRuns = runs.filter((r) => r.status === "completed");
+  const passedRuns = runs.filter((r) => r.passed === true);
+  const successRate =
+    completedRuns.length > 0 ? Math.round((passedRuns.length / completedRuns.length) * 100) : 100;
+  const totalTokens = runs.reduce((acc, r) => acc + (r.total_tokens || 0), 0);
+  const totalCost = runs.reduce((acc, r) => acc + (r.total_cost || 0), 0);
+
   return (
     <motion.section
       className="card"
@@ -45,6 +54,32 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: EASE, delay: 0.05 }}
     >
+      {/* Metrics Ribbon */}
+      <div className="metrics-ribbon">
+        <div className="metric-tile">
+          <span className="metric-tile-label">Total Runs</span>
+          <span className="metric-tile-val">{total}</span>
+        </div>
+        <div className="metric-tile">
+          <span className="metric-tile-label">Critic Pass Rate</span>
+          <span className="metric-tile-val" style={{ color: "var(--green)" }}>
+            {successRate}%
+          </span>
+        </div>
+        <div className="metric-tile">
+          <span className="metric-tile-label">Total Compute</span>
+          <span className="metric-tile-val" style={{ color: "var(--cyan)" }}>
+            {formatTokens(totalTokens)}
+          </span>
+        </div>
+        <div className="metric-tile">
+          <span className="metric-tile-label">Est. Spend</span>
+          <span className="metric-tile-val" style={{ color: "var(--violet)" }}>
+            {formatCost(totalCost)}
+          </span>
+        </div>
+      </div>
+
       <div className="card-head">
         <div>
           <div className="card-title">
@@ -55,16 +90,49 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
           </div>
           <div className="card-desc">
             {total} run{total === 1 ? "" : "s"} recorded
-            {search && ` · ${visible.length} matching`}
+            {search && ` · ${visible.length} matching "${search}"`}
           </div>
         </div>
-        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+
+        <div style={{ display: "flex", gap: "0.6rem", alignItems: "center" }}>
+          {/* View toggle */}
+          <div className="view-toggle" role="group" aria-label="View mode">
+            <button
+              type="button"
+              className={`view-toggle-btn${viewMode === "table" ? " active" : ""}`}
+              onClick={() => setViewMode("table")}
+              title="Table view"
+              aria-pressed={viewMode === "table"}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className={`view-toggle-btn${viewMode === "cards" ? " active" : ""}`}
+              onClick={() => setViewMode("cards")}
+              title="Card grid view"
+              aria-pressed={viewMode === "cards"}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3" y="3" width="7" height="7" rx="1" />
+                <rect x="14" y="3" width="7" height="7" rx="1" />
+                <rect x="3" y="14" width="7" height="7" rx="1" />
+                <rect x="14" y="14" width="7" height="7" rx="1" />
+              </svg>
+            </button>
+          </div>
+
           <button className="btn ghost small" onClick={() => router.refresh()}>
             <IconRefresh width={14} height={14} /> Refresh
           </button>
         </div>
       </div>
 
+      {/* Filter and Search Bar */}
       <div
         style={{
           display: "flex",
@@ -98,7 +166,7 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
             aria-label="Filter runs by keyword"
             style={{
               width: "100%",
-              padding: "0.42rem 2rem 0.42rem 0.8rem",
+              padding: "0.45rem 2rem 0.45rem 0.85rem",
               borderRadius: "var(--r-sm)",
               background: "var(--surface-2)",
               border: "1px solid var(--border)",
@@ -132,13 +200,14 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
         </div>
       </div>
 
+      {/* Empty State */}
       {visible.length === 0 ? (
         <div className="empty">
           <span className="empty-icon">
             <IconClock width={18} height={18} />
           </span>
           <strong style={{ color: "var(--text-dim)" }}>
-            {search ? `No runs matching "${search}"` : "No runs here yet."}
+            {search ? `No runs matching "${search}"` : "No runs recorded yet."}
           </strong>
           <br />
           {search ? (
@@ -151,10 +220,101 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
               Clear search filter
             </button>
           ) : (
-            "Submit a task above and your agent team will start assembling."
+            <span style={{ color: "var(--muted)", fontSize: "0.82rem" }}>
+              Submit a task prompt above to assemble and execute your agent team.
+            </span>
           )}
         </div>
+      ) : viewMode === "cards" ? (
+        /* Card Grid View */
+        <div className="run-cards-grid">
+          {visible.map((r, i) => {
+            const pct =
+              r.max_iterations > 0
+                ? Math.min(100, Math.round((r.iterations_completed / r.max_iterations) * 100))
+                : 0;
+            return (
+              <motion.div
+                key={r.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25, delay: i * 0.02 }}
+              >
+                <Link href={`/runs/${r.id}`} className={`run-card-item status-${r.status}`}>
+                  <div className="run-card-header">
+                    <span className="mono muted" style={{ fontSize: "0.75rem" }}>
+                      #{r.id.slice(0, 8)}
+                    </span>
+                    <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                      <StatusBadge status={r.status} />
+                      <PassedBadge passed={r.passed} />
+                    </div>
+                  </div>
+
+                  <div className="run-card-task" title={r.task}>
+                    {r.task}
+                  </div>
+
+                  {r.status === "running" && (
+                    <div style={{ marginBottom: "10px" }}>
+                      <div
+                        style={{
+                          height: "3px",
+                          width: "100%",
+                          background: "var(--surface-3)",
+                          borderRadius: "2px",
+                          overflow: "hidden",
+                        }}
+                      >
+                        <div
+                          style={{
+                            height: "100%",
+                            width: `${pct}%`,
+                            background: "var(--grad)",
+                            transition: "width 0.3s ease",
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="run-card-meta">
+                    <div className="run-card-chips">
+                      <span
+                        className="mono"
+                        style={{
+                          background: "var(--surface-3)",
+                          padding: "2px 6px",
+                          borderRadius: "4px",
+                          fontSize: "0.72rem",
+                        }}
+                      >
+                        iter {r.iterations_completed}/{r.max_iterations}
+                      </span>
+                      {r.model && (
+                        <span
+                          className="mono muted"
+                          style={{ fontSize: "0.72rem" }}
+                          title={`Model: ${r.model}`}
+                        >
+                          {r.model.split("/").pop()}
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                      <span className="mono" style={{ color: "var(--text-dim)" }}>
+                        {formatCost(r.total_cost)}
+                      </span>
+                      <span title={r.created_at}>{formatRel(r.created_at)}</span>
+                    </div>
+                  </div>
+                </Link>
+              </motion.div>
+            );
+          })}
+        </div>
       ) : (
+        /* Table View */
         <div className="table-wrap">
           <table className="table">
             <thead>
@@ -182,7 +342,7 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
                     onClick={() => router.push(`/runs/${r.id}`)}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    transition={{ duration: 0.3, delay: 0.05 + i * 0.02 }}
+                    transition={{ duration: 0.25, delay: 0.03 + i * 0.015 }}
                   >
                     <td className="task-cell">
                       <Link href={`/runs/${r.id}`} onClick={(e) => e.stopPropagation()}>
