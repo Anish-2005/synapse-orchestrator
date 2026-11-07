@@ -5,32 +5,29 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 
 import { clientFetch } from "@/lib/client";
-import { IconArrowRight, IconBolt, IconSparkles } from "./icons";
+import { IconArrowRight, IconBolt } from "./icons";
 
 const EXAMPLES = [
-  {
-    category: "Strategy",
-    task: "Should we expand our B2B SaaS into the European market this quarter?",
-  },
   {
     category: "Architecture",
     task: "Design a fault-tolerant event-driven migration plan for our legacy monolithic service.",
   },
   {
-    category: "Pricing",
-    task: "Audit our subscription tiers and propose an enterprise usage-based pricing model.",
+    category: "Security",
+    task: "Perform a comprehensive threat model and compliance review for zero-trust API access.",
   },
   {
-    category: "Security",
-    task: "Perform a threat model and compliance review for zero-trust API access.",
+    category: "Strategy",
+    task: "Evaluate multi-region deployment tradeoffs and latency optimization across EU & US.",
+  },
+  {
+    category: "Pricing",
+    task: "Audit subscription tiers and construct an enterprise usage-based compute pricing model.",
   },
 ];
 
 const ITERATION_PRESETS = [1, 2, 3, 5, 8];
-const EASE = [0.16, 1, 0.3, 1] as const;
 const MAX_LEN = 20000;
-const MIN_ITER = 1;
-const MAX_ITER = 10;
 
 export function NewRunForm() {
   const router = useRouter();
@@ -39,8 +36,8 @@ export function NewRunForm() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submit = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!task.trim() || busy) return;
     setError("");
     setBusy(true);
@@ -57,181 +54,123 @@ export function NewRunForm() {
     }
   };
 
-  const pct = task.trim().length / MAX_LEN;
   const canSubmit = task.trim().length >= 5;
 
   return (
-    <motion.form
-      className="card new-run"
-      onSubmit={submit}
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: EASE }}
-    >
-      <div className="card-head">
-        <div>
-          <div className="card-title">
-            <span className="card-title-icon">
-              <IconBolt width={15} height={15} />
-            </span>
-            New orchestration run
-          </div>
-          <div className="card-desc">
-            Define an objective — Synapse dynamically composes, executes, and evaluates a multi-agent team.
-          </div>
+    <section className="console-panel">
+      <div className="console-panel-header">
+        <div className="console-panel-title">
+          <span className="console-signal-dot" />
+          <span className="console-title-text">Execution Console</span>
+          <span className="console-tag">Meta-Planner v2</span>
+        </div>
+        <div className="console-shortcuts">
+          <kbd>Ctrl+↵</kbd>
+          <span className="console-hint-text">to execute</span>
         </div>
       </div>
 
-      <div style={{ position: "relative" }}>
-        <label htmlFor="task-input" className="sr-only">
-          Task objective
-        </label>
-        <textarea
-          id="task-input"
-          className="task-input"
-          value={task}
-          onChange={(e) => setTask(e.target.value)}
-          onKeyDown={(e) => {
-            if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && canSubmit && !busy) {
-              e.preventDefault();
-              submit(e);
-            }
-          }}
-          placeholder="E.g. Analyze market entry risks and architect a microservices transition roadmap..."
-          aria-label="Task objective for the agent team"
-          rows={4}
-          minLength={5}
-          maxLength={MAX_LEN}
-          required
-        />
-        {task && (
-          <button
-            type="button"
-            onClick={() => setTask("")}
-            title="Clear prompt"
-            style={{
-              position: "absolute",
-              right: 12,
-              top: 12,
-              background: "rgba(18, 20, 29, 0.75)",
-              border: "1px solid var(--border)",
-              color: "var(--muted)",
-              borderRadius: "4px",
-              padding: "2px 6px",
-              cursor: "pointer",
-              fontSize: "11px",
+      <form onSubmit={submit}>
+        <div className="console-body">
+          <label htmlFor="task-input" className="sr-only">
+            Mission Objective
+          </label>
+          <textarea
+            id="task-input"
+            className="console-textarea"
+            value={task}
+            onChange={(e) => setTask(e.target.value)}
+            onKeyDown={(e) => {
+              if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && canSubmit && !busy) {
+                e.preventDefault();
+                submit();
+              }
             }}
-          >
-            Clear
-          </button>
-        )}
-      </div>
+            placeholder="Define objective or instruction set for the dynamic multi-agent team..."
+            rows={3}
+            minLength={5}
+            maxLength={MAX_LEN}
+            required
+          />
 
-      {/* Suggestion Chips */}
-      <div className="suggestions" style={{ marginTop: 10 }}>
-        <span className="suggest-label">
-          <IconSparkles width={13} height={13} /> Examples
-        </span>
-        {EXAMPLES.map((ex) => (
-          <button
-            key={ex.category}
-            type="button"
-            className="chip"
-            onClick={() => {
-              setTask(ex.task);
-              setError("");
-            }}
-            title={ex.task}
-          >
-            <span style={{ color: "var(--indigo)", fontWeight: 600, marginRight: 4 }}>
-              {ex.category}:
-            </span>
-            {ex.task.slice(0, 32)}…
-          </button>
-        ))}
-      </div>
-
-      {error && (
-        <div
-          className="error"
-          style={{
-            background: "var(--red-soft)",
-            border: "1px solid rgba(244,122,134,0.3)",
-            padding: "9px 12px",
-            borderRadius: 8,
-            marginTop: 10,
-          }}
-        >
-          {error}
+          {task && (
+            <button
+              type="button"
+              className="console-clear-btn"
+              onClick={() => setTask("")}
+              title="Clear input"
+            >
+              Clear
+            </button>
+          )}
         </div>
-      )}
 
-      {/* Form Footer Controls */}
-      <div className="form-foot" style={{ marginTop: 14 }}>
-        <div className="iter-picker">
-          <span className="iter-label">Critic Retries</span>
-          <div className="segment" style={{ marginBottom: 0 }}>
-            {ITERATION_PRESETS.map((p) => (
-              <button
-                key={p}
-                type="button"
-                className={maxIterations === p ? "active" : ""}
-                onClick={() => setMaxIterations(p)}
-                style={{ padding: "3px 9px", fontSize: "12px" }}
-              >
-                {p}
-              </button>
-            ))}
+        {error && <div className="console-error-banner">{error}</div>}
+
+        <div className="console-panel-footer">
+          <div className="console-footer-left">
+            <div className="console-setting-group">
+              <span className="console-label">Critic Retries:</span>
+              <div className="console-segment" role="group" aria-label="Max iterations">
+                {ITERATION_PRESETS.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    className={`console-seg-btn${maxIterations === p ? " active" : ""}`}
+                    onClick={() => setMaxIterations(p)}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="console-presets">
+              <span className="console-label">Templates:</span>
+              <div className="console-preset-list">
+                {EXAMPLES.map((ex) => (
+                  <button
+                    key={ex.category}
+                    type="button"
+                    className="console-preset-btn"
+                    onClick={() => {
+                      setTask(ex.task);
+                      setError("");
+                    }}
+                    title={ex.task}
+                  >
+                    {ex.category}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
-          <span className="iter-hint">max passes if critic rejects</span>
-        </div>
 
-        <div className="form-foot-right">
-          <span
-            className="char-meter"
-            title={`${task.trim().length.toLocaleString()} of ${MAX_LEN.toLocaleString()}`}
-          >
-            <span className="meter">
-              <span
-                style={{
-                  width: `${Math.min(100, pct * 100)}%`,
-                  background: pct > 0.95 ? "var(--amber)" : undefined,
-                }}
-              />
+          <div className="console-footer-right">
+            <span className="console-char-counter">
+              {task.trim().length.toLocaleString()} / {MAX_LEN.toLocaleString()}
             </span>
-            {task.trim().length.toLocaleString()} chars
-          </span>
 
-          <button
-            type="submit"
-            className="btn primary"
-            disabled={busy || !canSubmit}
-            title="Submit task (Ctrl+Enter or Cmd+Enter)"
-          >
-            {busy ? (
-              <>
-                <span className="spinner" /> Assembling team…
-              </>
-            ) : (
-              <>
-                Start run <IconArrowRight width={15} height={15} />
-                <kbd
-                  style={{
-                    marginLeft: 4,
-                    fontSize: "10px",
-                    opacity: 0.75,
-                    border: "1px solid rgba(0,0,0,0.3)",
-                    padding: "1px 4px",
-                    borderRadius: "3px",
-                  }}
-                >
-                  ↵
-                </kbd>
-              </>
-            )}
-          </button>
+            <button
+              type="submit"
+              className="btn primary"
+              disabled={busy || !canSubmit}
+              title="Execute run (Ctrl+Enter)"
+            >
+              {busy ? (
+                <>
+                  <span className="spinner" /> Synthesizing…
+                </>
+              ) : (
+                <>
+                  Execute Run
+                  <IconArrowRight width={14} height={14} />
+                </>
+              )}
+            </button>
+          </div>
         </div>
-      </div>
-    </motion.form>
+      </form>
+    </section>
   );
 }

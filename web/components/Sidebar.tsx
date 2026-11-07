@@ -13,19 +13,17 @@ import { IconBolt, IconBuilding, IconChart, IconLogout, IconMenu, IconX } from "
 
 const SECTIONS = [
   {
-    label: "Workspace",
+    label: "WORKSPACE",
     links: [
-      { href: "/runs", label: "Runs", icon: <IconBolt className="nav-icon" /> },
-      { href: "/usage", label: "Usage", icon: <IconChart className="nav-icon" /> },
+      { href: "/runs", label: "Runs & DAG", icon: <IconBolt className="nav-icon" /> },
+      { href: "/usage", label: "Telemetry & Usage", icon: <IconChart className="nav-icon" /> },
     ],
   },
   {
-    label: "Manage",
-    links: [{ href: "/org", label: "Organization", icon: <IconBuilding className="nav-icon" /> }],
+    label: "SETTINGS",
+    links: [{ href: "/org", label: "Organization & Keys", icon: <IconBuilding className="nav-icon" /> }],
   },
 ];
-
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 export function Sidebar({ user }: { user: UserOut }) {
   const pathname = usePathname();
@@ -54,10 +52,10 @@ export function Sidebar({ user }: { user: UserOut }) {
     <>
       <header className="topbar">
         <button className="menu-toggle" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}>
-          <IconMenu width={18} height={18} />
+          <IconMenu width={16} height={16} />
         </button>
         <Link href="/runs" className="topbar-brand" style={{ textDecoration: "none" }}>
-          <span className="brand-mark" style={{ width: 24, height: 24, fontSize: 11 }}>◆</span>
+          <span className="brand-mark">◆</span>
           SYNAPSE
         </Link>
         <div style={{ marginLeft: "auto", maxWidth: 130 }}>
@@ -74,79 +72,70 @@ export function Sidebar({ user }: { user: UserOut }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.15 }}
           />
         )}
       </AnimatePresence>
 
       <aside className={`sidebar${open ? " open" : ""}`}>
         <div className="brand">
-          <span className="brand-mark">◆</span>
-          <span className="brand-name">SYNAPSE</span>
+          <Link href="/runs" className="brand-logo" style={{ textDecoration: "none", color: "inherit" }}>
+            <span className="brand-mark">◆</span>
+            <span className="brand-name">SYNAPSE</span>
+          </Link>
+          <span className="brand-badge">v2.0</span>
           <button className="drawer-close" onClick={() => setOpen(false)} aria-label="Close menu">
-            <IconX width={15} height={15} />
+            <IconX width={14} height={14} />
           </button>
         </div>
 
         <CommandPalette />
 
-        <motion.nav
-          className="nav"
-          initial="hidden"
-          animate="show"
-          variants={{ hidden: {}, show: { transition: { staggerChildren: 0.04 } } }}
-        >
+        <nav className="nav">
           {SECTIONS.map((section) => (
-            <div key={section.label}>
-              <div className="nav-section">{section.label}</div>
+            <div key={section.label} className="nav-group">
+              <div className="nav-section-title">{section.label}</div>
               {section.links.map((l) => {
                 const active = pathname.startsWith(l.href);
                 return (
-                  <motion.div
+                  <Link
                     key={l.href}
-                    variants={{
-                      hidden: { opacity: 0, x: -8 },
-                      show: { opacity: 1, x: 0, transition: { duration: 0.28, ease: EASE } },
-                    }}
+                    href={l.href}
+                    className={`nav-link${active ? " active" : ""}`}
                   >
-                    <Link href={l.href} className={`nav-link${active ? " active" : ""}`}>
-                      {l.icon}
-                      {l.label}
-                    </Link>
-                  </motion.div>
+                    {l.icon}
+                    <span>{l.label}</span>
+                  </Link>
                 );
               })}
             </div>
           ))}
-        </motion.nav>
+        </nav>
 
-        <motion.div
-          className="sidebar-footer"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.25, duration: 0.3 }}
-        >
+        <div className="sidebar-footer">
           <div className="whoami">
             <div className="whoami-avatar">{initials}</div>
             <div className="whoami-body">
               <div className="whoami-name">{user.name}</div>
-              <div className="whoami-email">{user.email}</div>
-              <div className="whoami-role">{user.role === "admin" ? "Administrator" : "Member"}</div>
+              <div className="whoami-email mono">{user.email}</div>
             </div>
+            <span className="whoami-role-badge">{user.role}</span>
           </div>
+
           <ThemeToggle />
-          <button className="btn ghost" onClick={logout} disabled={loggingOut}>
+
+          <button className="btn ghost logout-btn" onClick={logout} disabled={loggingOut}>
             {loggingOut ? (
               <>
                 <span className="spinner" /> Logging out…
               </>
             ) : (
               <>
-                <IconLogout width={15} height={15} /> Log out
+                <IconLogout width={14} height={14} /> Log out
               </>
             )}
           </button>
-        </motion.div>
+        </div>
       </aside>
     </>
   );

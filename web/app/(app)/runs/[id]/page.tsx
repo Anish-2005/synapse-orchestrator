@@ -17,12 +17,14 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
     <div className="page">
       <header className="page-head">
         <div>
-          <div className="page-eyebrow">
+          <div className="page-eyebrow" style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <Link href="/runs" className="back-link" style={{ color: "inherit", textDecoration: "none" }}>
               <IconArrowLeft width={13} height={13} /> Runs
             </Link>
+            <span style={{ opacity: 0.4 }}>/</span>
+            <span className="mono muted">run_{run.id.slice(0, 8)}</span>
           </div>
-          <h1>{run.task}</h1>
+          <h1 style={{ marginTop: 4 }}>{run.task}</h1>
         </div>
         <div className="toolbar" style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
           <ExportTraceButton id={run.id} />

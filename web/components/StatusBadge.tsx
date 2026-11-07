@@ -1,17 +1,42 @@
 export function StatusBadge({ status }: { status: string }) {
-  return <span className={`badge status-${status}`}>{status.toUpperCase()}</span>;
+  const norm = status.toLowerCase();
+  const label = norm.charAt(0).toUpperCase() + norm.slice(1);
+  return (
+    <span className={`status-pill status-${norm}`}>
+      <span className="status-dot" />
+      <span className="status-text">{label}</span>
+    </span>
+  );
 }
 
 export function PassedBadge({ passed }: { passed: boolean | null }) {
-  if (passed === null) return <span className="badge muted">—</span>;
-  return <span className={`badge ${passed ? "ok" : "reject"}`}>{passed ? "PASS" : "FAIL"}</span>;
+  if (passed === null) {
+    return (
+      <span className="status-pill status-neutral">
+        <span className="status-dot" />
+        <span className="status-text">Pending</span>
+      </span>
+    );
+  }
+  return (
+    <span className={`status-pill ${passed ? "status-passed" : "status-failed"}`}>
+      <span className="status-dot" />
+      <span className="status-text">{passed ? "Accepted" : "Rejected"}</span>
+    </span>
+  );
 }
 
 export function formatTs(iso: string | null | undefined): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString();
+  return d.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
 }
 
 export function formatRel(iso: string | null | undefined): string {
@@ -26,7 +51,7 @@ export function formatRel(iso: string | null | undefined): string {
   if (hrs < 24) return `${hrs}h ago`;
   const days = Math.floor(hrs / 24);
   if (days < 7) return `${days}d ago`;
-  return d.toLocaleDateString();
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
 export function formatCost(cost: number): string {

@@ -9,7 +9,7 @@ import { CopyButton } from "@/components/CopyButton";
 import { clientFetch } from "@/lib/client";
 import type { IterationOut, RunDetailOut, SynapseEvent } from "@/lib/types";
 import { useRunStream } from "@/lib/useRunStream";
-import { IconActivity, IconAlert, IconGitBranch, IconSquare } from "./icons";
+import { IconActivity, IconAlert, IconGitBranch, IconSparkles, IconSquare } from "./icons";
 
 const RunGraph = dynamic(() => import("@/components/RunGraph").then((m) => m.RunGraph), {
   ssr: false,
@@ -342,23 +342,23 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
         <div className="card-head">
           <div>
             <div className="card-title">
-              <span className="card-title-icon" style={{ color: "var(--cyan)" }}>
-                ✦
+              <span className="card-title-icon">
+                <IconSparkles width={15} height={15} />
               </span>
-              Synthesized Output Report
+              Synthesized Output Artifact
             </div>
             <div className="card-desc">
-              Consensus analysis produced by the multi-agent orchestration team
+              Consensus intelligence synthesized across all executed agent iterations
             </div>
           </div>
           <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
             <span
               className="mono muted"
-              style={{ fontSize: "11px", background: "var(--surface-3)", padding: "3px 7px", borderRadius: "4px" }}
+              style={{ fontSize: "11px", background: "var(--surface-2)", border: "1px solid var(--border)", padding: "2px 6px", borderRadius: "var(--r-xs)" }}
             >
               {run.final_report.split(/\s+/).length} words · {run.final_report.length} chars
             </span>
-            <CopyButton text={run.final_report} label="Copy report" />
+            <CopyButton text={run.final_report} label="Copy artifact" />
           </div>
         </div>
         <div
