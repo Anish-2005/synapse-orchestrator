@@ -16,12 +16,12 @@ export default async function RunsPage({
     <div className="page">
       <header className="page-head">
         <div>
-          <div className="page-eyebrow">WORKSPACE / AGENT ORCHESTRATION</div>
-          <h1>Orchestration Runs</h1>
+          <h1 className="page-title">Runs</h1>
+          <p className="page-desc">Multi-agent consensus synthesis and real-time execution DAG.</p>
         </div>
         <div className="system-status-indicator">
           <span className="system-status-dot" />
-          <span className="system-status-text">Engine Online · WebSocket Stream Active</span>
+          <span className="system-status-text">Engine Active</span>
         </div>
       </header>
 

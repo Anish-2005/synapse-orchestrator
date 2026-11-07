@@ -13,15 +13,15 @@ import { IconBolt, IconBuilding, IconChart, IconLogout, IconMenu, IconX } from "
 
 const SECTIONS = [
   {
-    label: "WORKSPACE",
+    label: "Platform",
     links: [
       { href: "/runs", label: "Runs & DAG", icon: <IconBolt className="nav-icon" /> },
-      { href: "/usage", label: "Telemetry & Usage", icon: <IconChart className="nav-icon" /> },
+      { href: "/usage", label: "Usage & Cost", icon: <IconChart className="nav-icon" /> },
     ],
   },
   {
-    label: "SETTINGS",
-    links: [{ href: "/org", label: "Organization & Keys", icon: <IconBuilding className="nav-icon" /> }],
+    label: "Settings",
+    links: [{ href: "/org", label: "Organization", icon: <IconBuilding className="nav-icon" /> }],
   },
 ];
 
@@ -55,10 +55,10 @@ export function Sidebar({ user }: { user: UserOut }) {
           <IconMenu width={16} height={16} />
         </button>
         <Link href="/runs" className="topbar-brand" style={{ textDecoration: "none" }}>
-          <span className="brand-mark">◆</span>
-          SYNAPSE
+          <span className="brand-dot" />
+          <span className="brand-name">Synapse</span>
         </Link>
-        <div style={{ marginLeft: "auto", maxWidth: 130 }}>
+        <div style={{ marginLeft: "auto" }}>
           <ThemeToggle />
         </div>
       </header>
@@ -80,10 +80,9 @@ export function Sidebar({ user }: { user: UserOut }) {
       <aside className={`sidebar${open ? " open" : ""}`}>
         <div className="brand">
           <Link href="/runs" className="brand-logo" style={{ textDecoration: "none", color: "inherit" }}>
-            <span className="brand-mark">◆</span>
-            <span className="brand-name">SYNAPSE</span>
+            <span className="brand-dot" />
+            <span className="brand-name">Synapse</span>
           </Link>
-          <span className="brand-badge">v2.0</span>
           <button className="drawer-close" onClick={() => setOpen(false)} aria-label="Close menu">
             <IconX width={14} height={14} />
           </button>
@@ -113,28 +112,25 @@ export function Sidebar({ user }: { user: UserOut }) {
         </nav>
 
         <div className="sidebar-footer">
-          <div className="whoami">
-            <div className="whoami-avatar">{initials}</div>
-            <div className="whoami-body">
+          <div className="whoami-compact">
+            <div className="whoami-avatar-circle">{initials}</div>
+            <div className="whoami-info">
               <div className="whoami-name">{user.name}</div>
-              <div className="whoami-email mono">{user.email}</div>
+              <div className="whoami-role">{user.role}</div>
             </div>
-            <span className="whoami-role-badge">{user.role}</span>
+            <div className="whoami-actions">
+              <ThemeToggle compact />
+              <button
+                className="btn-icon"
+                onClick={logout}
+                disabled={loggingOut}
+                title="Log out"
+                aria-label="Log out"
+              >
+                <IconLogout width={14} height={14} />
+              </button>
+            </div>
           </div>
-
-          <ThemeToggle />
-
-          <button className="btn ghost logout-btn" onClick={logout} disabled={loggingOut}>
-            {loggingOut ? (
-              <>
-                <span className="spinner" /> Logging out…
-              </>
-            ) : (
-              <>
-                <IconLogout width={14} height={14} /> Log out
-              </>
-            )}
-          </button>
         </div>
       </aside>
     </>

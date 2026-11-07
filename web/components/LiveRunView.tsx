@@ -185,10 +185,17 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
         )}
 
         {plan ? (
-          <div className="graph-stage">
-            <RunGraph plan={plan} statuses={statuses} />
-            {plan.reasoning && <p className="plan-reasoning mono">⤷ {plan.reasoning}</p>}
-          </div>
+          <>
+            <div className="graph-stage">
+              <RunGraph plan={plan} statuses={statuses} />
+            </div>
+            {plan.reasoning && (
+              <div className="plan-reasoning-callout">
+                <span className="plan-reasoning-tag">Planner reasoning</span>
+                <span className="plan-reasoning-text">{plan.reasoning}</span>
+              </div>
+            )}
+          </>
         ) : (
           <div className="graph-placeholder">
             {isActive ? "Planning the agent team…" : "No plan recorded for this iteration."}
@@ -361,22 +368,7 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
             <CopyButton text={run.final_report} label="Copy artifact" />
           </div>
         </div>
-        <div
-          style={{
-            background: "var(--surface-2)",
-            border: "1px solid var(--border)",
-            borderRadius: "var(--r-sm)",
-            padding: "18px 22px",
-            fontFamily: "var(--sans)",
-            fontSize: "13.5px",
-            lineHeight: 1.65,
-            whiteSpace: "pre-wrap",
-            wordBreak: "break-word",
-            maxHeight: "560px",
-            overflowY: "auto",
-            color: "var(--text)",
-          }}
-        >
+        <div className="artifact-body">
           {run.final_report}
         </div>
       </section>

@@ -2,10 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { motion } from "framer-motion";
 
 import { clientFetch } from "@/lib/client";
-import { IconArrowRight, IconBolt } from "./icons";
+import { IconArrowRight } from "./icons";
 
 const EXAMPLES = [
   {
@@ -57,27 +56,15 @@ export function NewRunForm() {
   const canSubmit = task.trim().length >= 5;
 
   return (
-    <section className="console-panel">
-      <div className="console-panel-header">
-        <div className="console-panel-title">
-          <span className="console-signal-dot" />
-          <span className="console-title-text">Execution Console</span>
-          <span className="console-tag">Meta-Planner v2</span>
-        </div>
-        <div className="console-shortcuts">
-          <kbd>Ctrl+↵</kbd>
-          <span className="console-hint-text">to execute</span>
-        </div>
-      </div>
-
+    <section className="composer-card">
       <form onSubmit={submit}>
-        <div className="console-body">
+        <div className="composer-input-wrap">
           <label htmlFor="task-input" className="sr-only">
             Mission Objective
           </label>
           <textarea
             id="task-input"
-            className="console-textarea"
+            className="composer-textarea"
             value={task}
             onChange={(e) => setTask(e.target.value)}
             onKeyDown={(e) => {
@@ -86,37 +73,26 @@ export function NewRunForm() {
                 submit();
               }
             }}
-            placeholder="Define objective or instruction set for the dynamic multi-agent team..."
+            placeholder="Describe an objective or instruction set for the dynamic multi-agent team..."
             rows={3}
             minLength={5}
             maxLength={MAX_LEN}
             required
           />
-
-          {task && (
-            <button
-              type="button"
-              className="console-clear-btn"
-              onClick={() => setTask("")}
-              title="Clear input"
-            >
-              Clear
-            </button>
-          )}
         </div>
 
-        {error && <div className="console-error-banner">{error}</div>}
+        {error && <div className="composer-error">{error}</div>}
 
-        <div className="console-panel-footer">
-          <div className="console-footer-left">
-            <div className="console-setting-group">
-              <span className="console-label">Critic Retries:</span>
-              <div className="console-segment" role="group" aria-label="Max iterations">
+        <div className="composer-toolbar">
+          <div className="composer-tools-left">
+            <div className="composer-segment-group">
+              <span className="composer-hint-label">Critic retries:</span>
+              <div className="composer-segment" role="group" aria-label="Max iterations">
                 {ITERATION_PRESETS.map((p) => (
                   <button
                     key={p}
                     type="button"
-                    className={`console-seg-btn${maxIterations === p ? " active" : ""}`}
+                    className={`composer-seg-btn${maxIterations === p ? " active" : ""}`}
                     onClick={() => setMaxIterations(p)}
                   >
                     {p}
@@ -125,14 +101,14 @@ export function NewRunForm() {
               </div>
             </div>
 
-            <div className="console-presets">
-              <span className="console-label">Templates:</span>
-              <div className="console-preset-list">
+            <div className="composer-template-group">
+              <span className="composer-hint-label">Templates:</span>
+              <div className="composer-templates">
                 {EXAMPLES.map((ex) => (
                   <button
                     key={ex.category}
                     type="button"
-                    className="console-preset-btn"
+                    className="composer-template-pill"
                     onClick={() => {
                       setTask(ex.task);
                       setError("");
@@ -146,16 +122,12 @@ export function NewRunForm() {
             </div>
           </div>
 
-          <div className="console-footer-right">
-            <span className="console-char-counter">
-              {task.trim().length.toLocaleString()} / {MAX_LEN.toLocaleString()}
-            </span>
-
+          <div className="composer-tools-right">
+            <span className="composer-kbd-hint">Ctrl+↵</span>
             <button
               type="submit"
-              className="btn primary"
+              className="btn primary small"
               disabled={busy || !canSubmit}
-              title="Execute run (Ctrl+Enter)"
             >
               {busy ? (
                 <>
@@ -164,7 +136,7 @@ export function NewRunForm() {
               ) : (
                 <>
                   Execute Run
-                  <IconArrowRight width={14} height={14} />
+                  <IconArrowRight width={13} height={13} />
                 </>
               )}
             </button>
