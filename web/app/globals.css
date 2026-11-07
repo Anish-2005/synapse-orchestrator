@@ -6,46 +6,53 @@
    =========================================================================== */
 
 :root {
-  /* palette — neutrals (cool, near-black) */
-  --bg: #07080d;
-  --surface-1: #0d0f16;
-  --surface-2: #12141d;
-  --surface-3: #181b26;
-  --surface-hover: #1d2130;
-  --border: rgba(152, 164, 188, 0.1);
-  --border-strong: rgba(152, 164, 188, 0.22);
-  --border-focus: rgba(124, 143, 248, 0.55);
+  /* =========================================================================
+     Synapse — Light Mode (Default)
+     Ultra-clean, restrained, enterprise-grade typography & surfaces (Stripe/Linear)
+     ========================================================================= */
+  --bg: #f8fafc;
+  --surface-1: #ffffff;
+  --surface-2: #f1f5f9;
+  --surface-3: #e2e8f0;
+  --surface-hover: #f1f5f9;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --border-focus: #3b82f6;
 
   /* palette — text */
-  --text: #eef1f8;
-  --text-dim: #98a2b6;
-  --muted: #8c9bb4;
+  --text: #0f172a;
+  --text-dim: #334155;
+  --muted: #64748b;
 
   /* palette — accents */
-  --indigo: #6d7ef2;
-  --indigo-soft: rgba(109, 126, 242, 0.13);
-  --violet: #a78bfa;
-  --violet-soft: rgba(167, 139, 250, 0.13);
-  --cyan: #22d3ee;
-  --cyan-soft: rgba(34, 211, 238, 0.12);
-  --green: #2dd4a7;
-  --green-soft: rgba(45, 212, 167, 0.12);
-  --amber: #f5b545;
-  --amber-soft: rgba(245, 181, 69, 0.12);
-  --red: #f47a86;
-  --red-soft: rgba(244, 122, 134, 0.12);
+  --indigo: #2563eb;
+  --indigo-soft: rgba(37, 99, 235, 0.08);
+  --violet: #6366f1;
+  --violet-soft: rgba(99, 102, 241, 0.08);
+  --cyan: #0284c7;
+  --cyan-soft: rgba(2, 132, 199, 0.08);
+  --green: #16a34a;
+  --green-soft: rgba(22, 163, 74, 0.08);
+  --amber: #d97706;
+  --amber-soft: rgba(217, 119, 6, 0.08);
+  --red: #dc2626;
+  --red-soft: rgba(220, 38, 38, 0.08);
 
-  --grad: linear-gradient(135deg, #6d7ef2 0%, #22d3ee 100%);
-  --grad-text: linear-gradient(120deg, #8ea0ff 0%, #67e8f9 100%);
-  --grad-soft: linear-gradient(180deg, rgba(109, 126, 242, 0.16), rgba(34, 211, 238, 0.12));
-  --glow: radial-gradient(60% 50% at 50% 0%, rgba(109, 126, 242, 0.12), transparent 70%);
+  --grad: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+  --grad-text: linear-gradient(120deg, #0f172a 0%, #2563eb 100%);
+  --grad-soft: linear-gradient(180deg, rgba(37, 99, 235, 0.06), rgba(2, 132, 199, 0.04));
+  --glow: radial-gradient(60% 50% at 50% 0%, rgba(37, 99, 235, 0.05), transparent 70%);
+
+  /* graph */
+  --graph-dot: #cbd5e1;
+  --graph-mask: rgba(248, 250, 252, 0.85);
 
   /* elevation */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.32);
-  --shadow-md: 0 8px 28px -10px rgba(0, 0, 0, 0.55);
-  --shadow-lg: 0 22px 56px -18px rgba(0, 0, 0, 0.72);
-  --ring: 0 0 0 3px rgba(124, 143, 248, 0.28);
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04);
+  --ring: 0 0 0 3px rgba(37, 99, 235, 0.2);
 
   /* type */
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -63,6 +70,56 @@
   --d-fast: 120ms;
   --d-base: 200ms;
   --d-slow: 320ms;
+}
+
+[data-theme="dark"] {
+  /* =========================================================================
+     Synapse — Professional Dark Mode
+     Deep slate/zinc neutrals, executive navy accents, zero tacky neon glare
+     ========================================================================= */
+  --bg: #0b0f17;
+  --surface-1: #111622;
+  --surface-2: #161d2d;
+  --surface-3: #1e2638;
+  --surface-hover: #232c40;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --border-focus: rgba(59, 130, 246, 0.6);
+
+  /* palette — text */
+  --text: #f1f5f9;
+  --text-dim: #94a3b8;
+  --muted: #64748b;
+
+  /* palette — accents */
+  --indigo: #3b82f6;
+  --indigo-soft: rgba(59, 130, 246, 0.12);
+  --violet: #818cf8;
+  --violet-soft: rgba(129, 140, 248, 0.12);
+  --cyan: #38bdf8;
+  --cyan-soft: rgba(56, 189, 248, 0.12);
+  --green: #22c55e;
+  --green-soft: rgba(34, 197, 94, 0.12);
+  --amber: #f59e0b;
+  --amber-soft: rgba(245, 158, 11, 0.12);
+  --red: #ef4444;
+  --red-soft: rgba(239, 68, 68, 0.12);
+
+  --grad: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
+  --grad-text: linear-gradient(120deg, #f8fafc 0%, #93c5fd 100%);
+  --grad-soft: linear-gradient(180deg, rgba(59, 130, 246, 0.12), rgba(56, 189, 248, 0.06));
+  --glow: radial-gradient(60% 50% at 50% 0%, rgba(59, 130, 246, 0.1), transparent 70%);
+
+  /* graph */
+  --graph-dot: #1e2638;
+  --graph-mask: rgba(11, 15, 23, 0.85);
+
+  /* elevation */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 8px 24px -6px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 20px 48px -12px rgba(0, 0, 0, 0.75);
+  --ring: 0 0 0 3px rgba(59, 130, 246, 0.3);
 }
 
 * {
@@ -108,16 +165,23 @@ body {
 body {
   background-color: var(--bg);
   background-image:
-    radial-gradient(54% 44% at 12% -6%, rgba(109, 126, 242, 0.12), transparent 62%),
-    radial-gradient(46% 38% at 102% 0%, rgba(34, 211, 238, 0.08), transparent 60%),
-    radial-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 28px 28px;
+    radial-gradient(54% 44% at 12% -6%, rgba(37, 99, 235, 0.035), transparent 62%),
+    radial-gradient(rgba(15, 23, 42, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px;
   background-attachment: fixed;
 }
 
+[data-theme="dark"] body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(54% 44% at 12% -6%, rgba(59, 130, 246, 0.08), transparent 62%),
+    radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px;
+}
+
 ::selection {
-  background: rgba(109, 126, 242, 0.32);
-  color: #fff;
+  background: rgba(37, 99, 235, 0.25);
+  color: inherit;
 }
 
 /* scrollbars ---------------------------------------------------------------- */
@@ -344,9 +408,9 @@ button {
 .btn.primary {
   background: var(--grad);
   border-color: transparent;
-  color: #05080f;
-  font-weight: 700;
-  box-shadow: 0 6px 22px -8px rgba(93, 116, 240, 0.55);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 2px 10px -2px rgba(37, 99, 235, 0.45);
   overflow: hidden;
 }
 
@@ -355,14 +419,14 @@ button {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(110deg, transparent 32%, rgba(255, 255, 255, 0.32) 50%, transparent 68%);
+  background: linear-gradient(110deg, transparent 32%, rgba(255, 255, 255, 0.25) 50%, transparent 68%);
   transform: translateX(-130%);
   transition: transform 0.55s var(--ease);
 }
 
 .btn.primary:hover:not(:disabled) {
-  filter: brightness(1.08);
-  box-shadow: 0 8px 28px -8px rgba(93, 116, 240, 0.7);
+  filter: brightness(1.06);
+  box-shadow: 0 4px 14px -2px rgba(37, 99, 235, 0.6);
 }
 
 .btn.primary:hover:not(:disabled)::after {
@@ -435,8 +499,8 @@ button {
 }
 
 .btn.primary .spinner {
-  border-color: rgba(5, 8, 15, 0.35);
-  border-top-color: #05080f;
+  border-color: rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
 }
 
 @keyframes spin {
@@ -578,7 +642,7 @@ button {
 }
 
 .sidebar {
-  background: linear-gradient(180deg, rgba(11, 13, 20, 0.96), rgba(9, 11, 17, 0.98));
+  background: var(--surface-1);
   border-right: 1px solid var(--border);
   padding: 20px 14px;
   display: flex;
@@ -670,8 +734,8 @@ button {
 }
 
 .nav-link.active {
-  background: linear-gradient(90deg, var(--indigo-soft), rgba(34, 211, 238, 0.07));
-  color: var(--text);
+  background: var(--indigo-soft);
+  color: var(--indigo);
   font-weight: 600;
 }
 
@@ -679,12 +743,11 @@ button {
   content: "";
   position: absolute;
   left: 0;
-  top: 22%;
-  bottom: 22%;
+  top: 18%;
+  bottom: 18%;
   width: 3px;
-  border-radius: var(--r-pill);
-  background: var(--grad);
-  box-shadow: 0 0 12px rgba(109, 126, 242, 0.7);
+  border-radius: 0 3px 3px 0;
+  background: var(--indigo);
 }
 
 .nav-icon {
@@ -697,7 +760,7 @@ button {
 
 .nav-link.active .nav-icon {
   opacity: 1;
-  color: var(--cyan);
+  color: var(--indigo);
 }
 
 .sidebar-footer {
@@ -815,21 +878,21 @@ button {
 
 /* ------------------------------------------------------------------- cards */
 .card {
-  background: linear-gradient(180deg, var(--surface-2) 0%, var(--surface-1) 100%);
+  background: var(--surface-1);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   padding: 20px 22px;
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
   position: relative;
 }
 
-.card::before {
+[data-theme="dark"] .card::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
   height: 1px;
   border-radius: var(--r-md) var(--r-md) 0 0;
-  background: linear-gradient(90deg, transparent, rgba(152, 164, 188, 0.22), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
   pointer-events: none;
 }
 
@@ -1091,9 +1154,15 @@ button {
   flex-direction: column;
   justify-content: center;
   padding: 40px;
-  background: linear-gradient(135deg, rgba(18, 20, 29, 0.75) 0%, rgba(13, 15, 22, 0.9) 100%);
-  border: 1px solid var(--border-strong);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
   border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
+}
+
+[data-theme="dark"] .auth-showcase {
+  background: linear-gradient(135deg, rgba(18, 22, 34, 0.8) 0%, rgba(13, 16, 26, 0.95) 100%);
+  border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-lg);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -1335,7 +1404,7 @@ button {
 
 .table td {
   padding: 12px 10px;
-  border-bottom: 1px solid rgba(152, 164, 188, 0.07);
+  border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
 
@@ -1352,7 +1421,7 @@ button {
 }
 
 .table tbody tr.clickable:hover {
-  background: rgba(24, 27, 38, 0.65);
+  background: var(--surface-2);
 }
 
 .task-cell {
@@ -2105,8 +2174,10 @@ button {
   padding: 0 16px;
   align-items: center;
   gap: 12px;
-  background: rgba(8, 10, 15, 0.94);
+  background: var(--surface-1);
   border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .menu-toggle {

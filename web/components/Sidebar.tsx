@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { clearWsToken } from "@/lib/client";
 import type { UserOut } from "@/lib/types";
 import { CommandPalette } from "./CommandPalette";
+import { ThemeToggle } from "./ThemeToggle";
 import { IconBolt, IconBuilding, IconChart, IconLogout, IconMenu, IconX } from "./icons";
 
 const SECTIONS = [
@@ -59,6 +60,9 @@ export function Sidebar({ user }: { user: UserOut }) {
           <span className="brand-mark" style={{ width: 24, height: 24, fontSize: 11 }}>◆</span>
           SYNAPSE
         </Link>
+        <div style={{ marginLeft: "auto", maxWidth: 130 }}>
+          <ThemeToggle />
+        </div>
       </header>
 
       <AnimatePresence>
@@ -130,6 +134,7 @@ export function Sidebar({ user }: { user: UserOut }) {
               <div className="whoami-role">{user.role === "admin" ? "Administrator" : "Member"}</div>
             </div>
           </div>
+          <ThemeToggle />
           <button className="btn ghost" onClick={logout} disabled={loggingOut}>
             {loggingOut ? (
               <>

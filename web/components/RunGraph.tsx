@@ -112,13 +112,13 @@ export function RunGraph({ plan, statuses }: { plan: Plan | null; statuses: Reco
       fitViewOptions={{ padding: 0.28 }}
       defaultEdgeOptions={{ type: "smoothstep", markerEnd: { type: "arrowclosed", width: 12, height: 12 } }}
     >
-      <Background variant={BackgroundVariant.Dots} gap={22} color="#1b2130" />
+      <Background variant={BackgroundVariant.Dots} gap={22} color="var(--graph-dot)" />
       <Controls showInteractive={false} />
       <MiniMap
         pannable
         zoomable
-        maskColor="rgba(7, 8, 13, 0.72)"
-        nodeColor={(n) => (n.id === "synthesis" ? "#a78bfa" : "#6d7ef2")}
+        maskColor="var(--graph-mask)"
+        nodeColor={(n) => (n.id === "synthesis" ? "var(--violet)" : "var(--indigo)")}
       />
     </ReactFlow>
   );
