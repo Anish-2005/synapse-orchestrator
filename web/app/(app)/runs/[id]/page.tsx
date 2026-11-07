@@ -3,8 +3,8 @@ import Link from "next/link";
 import { LiveRunView } from "@/components/LiveRunView";
 import { RunIdCopy } from "@/components/RunIdCopy";
 import { ExportTraceButton } from "@/components/ExportTraceButton";
-import { PassedBadge, StatusBadge, formatCost, formatTokens, formatTs } from "@/components/StatusBadge";
-import { IconArrowLeft, IconCoins, IconCpu, IconHash } from "@/components/icons";
+import { PassedBadge, StatusBadge, formatCost, formatDuration, formatTokens, formatTs } from "@/components/StatusBadge";
+import { IconArrowLeft, IconClock, IconCoins, IconCpu, IconHash } from "@/components/icons";
 import { fetchRun } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
@@ -69,6 +69,13 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
             Cost
           </span>
           <span className="meta-value">{formatCost(run.total_cost)}</span>
+        </div>
+        <div className="meta-cell">
+          <span className="meta-label">
+            <IconClock width={12} height={12} style={{ verticalAlign: -1, marginRight: 4 }} />
+            Duration
+          </span>
+          <span className="meta-value">{formatDuration(run.started_at, run.finished_at)}</span>
         </div>
         <div className="meta-cell">
           <span className="meta-label">Created</span>

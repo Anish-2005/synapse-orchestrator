@@ -66,6 +66,7 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
   const [cancelling, setCancelling] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelError, setCancelError] = useState("");
+  const [eventCategory, setEventCategory] = useState<"all" | "agents" | "verdicts">("all");
 
   const iterations = useMemo(() => {
     const n = Math.max(run.current_iteration, ...events.map((e) => (e.payload.iteration as number) ?? 0));
@@ -117,10 +118,15 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
   const plan = selectedIteration?.plan ?? null;
   const statuses = statusesFor(events, selected);
 
-  const filteredEvents = useMemo(
-    () => events.filter((e) => (e.payload.iteration ?? 1) === selected),
-    [events, selected]
-  );
+  const filteredEvents = useMemo(() => {
+    let list = events.filter((e) => (e.payload.iteration ?? 1) === selected);
+    if (eventCategory === "agents") {
+      list = list.filter((e) => e.type.startsWith("agent."));
+    } else if (eventCategory === "verdicts") {
+      list = list.filter((e) => e.type.startsWith("critic.") || e.type.startsWith("iteration."));
+    }
+    return list;
+  }, [events, selected, eventCategory]);
 
   const cancel = async () => {
     if (!confirmCancel) {
@@ -142,7 +148,8 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
   const isActive = ACTIVE.includes(run.status);
 
   return (
-    <div className="run-grid">
+    <>
+      <div className="run-grid">
       <section className="card graph-card">
         <div className="card-head">
           <div>
@@ -269,15 +276,6 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
           </div>
         )}
 
-        {run.final_report && (
-          <div className="final-report" style={{ marginTop: "1.25rem" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
-              <h3 style={{ margin: 0, fontSize: "0.95rem" }}>Final report</h3>
-              <CopyButton text={run.final_report} label="Copy report" />
-            </div>
-            <pre>{run.final_report}</pre>
-          </div>
-        )}
       </section>
 
       <section className="card event-card wide">
@@ -290,6 +288,33 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
               Event stream
             </div>
             <div className="card-desc">iteration {selected || "—"}</div>
+          </div>
+
+          <div className="segment" style={{ marginBottom: 0 }}>
+            <button
+              type="button"
+              className={eventCategory === "all" ? "active" : ""}
+              onClick={() => setEventCategory("all")}
+              style={{ padding: "2px 8px", fontSize: "11px" }}
+            >
+              All
+            </button>
+            <button
+              type="button"
+              className={eventCategory === "agents" ? "active" : ""}
+              onClick={() => setEventCategory("agents")}
+              style={{ padding: "2px 8px", fontSize: "11px" }}
+            >
+              Agents
+            </button>
+            <button
+              type="button"
+              className={eventCategory === "verdicts" ? "active" : ""}
+              onClick={() => setEventCategory("verdicts")}
+              style={{ padding: "2px 8px", fontSize: "11px" }}
+            >
+              Verdicts
+            </button>
           </div>
         </div>
         {filteredEvents.length === 0 ? (
@@ -311,5 +336,51 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
         )}
       </section>
     </div>
+
+    {run.final_report && (
+      <section className="card" style={{ marginTop: "1.25rem" }}>
+        <div className="card-head">
+          <div>
+            <div className="card-title">
+              <span className="card-title-icon" style={{ color: "var(--cyan)" }}>
+                ✦
+              </span>
+              Synthesized Output Report
+            </div>
+            <div className="card-desc">
+              Consensus analysis produced by the multi-agent orchestration team
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+            <span
+              className="mono muted"
+              style={{ fontSize: "11px", background: "var(--surface-3)", padding: "3px 7px", borderRadius: "4px" }}
+            >
+              {run.final_report.split(/\s+/).length} words · {run.final_report.length} chars
+            </span>
+            <CopyButton text={run.final_report} label="Copy report" />
+          </div>
+        </div>
+        <div
+          style={{
+            background: "var(--surface-2)",
+            border: "1px solid var(--border)",
+            borderRadius: "var(--r-sm)",
+            padding: "18px 22px",
+            fontFamily: "var(--sans)",
+            fontSize: "13.5px",
+            lineHeight: 1.65,
+            whiteSpace: "pre-wrap",
+            wordBreak: "break-word",
+            maxHeight: "560px",
+            overflowY: "auto",
+            color: "var(--text)",
+          }}
+        >
+          {run.final_report}
+        </div>
+      </section>
+    )}
+    </>
   );
 }

@@ -40,3 +40,15 @@ export function formatTokens(n: number): string {
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`;
   return String(n);
 }
+
+export function formatDuration(startedAt: string | null | undefined, finishedAt: string | null | undefined): string {
+  if (!startedAt) return "—";
+  const start = new Date(startedAt).getTime();
+  if (Number.isNaN(start)) return "—";
+  const end = finishedAt ? new Date(finishedAt).getTime() : Date.now();
+  const diffSec = Math.max(0, Math.round((end - start) / 1000));
+  if (diffSec < 60) return `${diffSec}s`;
+  const mins = Math.floor(diffSec / 60);
+  const secs = diffSec % 60;
+  return `${mins}m ${secs}s`;
+}
