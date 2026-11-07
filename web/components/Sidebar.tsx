@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 
 import { clearWsToken } from "@/lib/client";
 import type { UserOut } from "@/lib/types";
+import { CommandPalette } from "./CommandPalette";
 import { IconBolt, IconBuilding, IconChart, IconLogout, IconMenu, IconX } from "./icons";
 
 const SECTIONS = [
@@ -82,6 +83,8 @@ export function Sidebar({ user }: { user: UserOut }) {
             <IconX width={15} height={15} />
           </button>
         </div>
+
+        <CommandPalette />
 
         <motion.nav
           className="nav"
