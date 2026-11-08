@@ -155,11 +155,10 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
           <div>
             <div className="card-title">
               <span className="card-title-icon">
-                <IconGitBranch width={15} height={15} />
+                <IconGitBranch width={14} height={14} />
               </span>
-              Team graph
+              Workflow
             </div>
-            <div className="card-desc">iteration {selected || "—"}</div>
           </div>
           <div className="live-hint">
             {isActive && (connected ? <span className="pulse-dot" /> : <span className="pulse-dot dim" />)}
@@ -237,11 +236,10 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
           <div>
             <div className="card-title">
               <span className="card-title-icon">
-                <IconActivity width={15} height={15} />
+                <IconActivity width={14} height={14} />
               </span>
-              Verdicts
+              Reviews
             </div>
-            <div className="card-desc">critic feedback per iteration</div>
           </div>
         </div>
         {liveIterations.length === 0 ? (
@@ -290,11 +288,10 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
           <div>
             <div className="card-title">
               <span className="card-title-icon">
-                <IconAlert width={15} height={15} />
+                <IconAlert width={14} height={14} />
               </span>
-              Event stream
+              Timeline
             </div>
-            <div className="card-desc">iteration {selected || "—"}</div>
           </div>
 
           <div className="segment" style={{ marginBottom: 0 }}>
@@ -350,12 +347,9 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
           <div>
             <div className="card-title">
               <span className="card-title-icon">
-                <IconSparkles width={15} height={15} />
+                <IconSparkles width={14} height={14} />
               </span>
-              Synthesized Output Artifact
-            </div>
-            <div className="card-desc">
-              Consensus intelligence synthesized across all executed agent iterations
+              Output
             </div>
           </div>
           <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>

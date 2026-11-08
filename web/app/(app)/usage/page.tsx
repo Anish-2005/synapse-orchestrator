@@ -1,5 +1,4 @@
 import { formatCost, formatTokens } from "@/components/StatusBadge";
-import { IconActivity, IconCheckCircle, IconCoins, IconCpu, IconLayers, IconSparkles, IconXCircle } from "@/components/icons";
 import { fetchUsage } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
@@ -15,10 +14,9 @@ export default async function UsagePage() {
     <div className="page">
       <header className="page-head">
         <div>
-          <div className="page-eyebrow">Observability & Billing</div>
-          <h1>Usage & Analytics</h1>
-          <p className="sub">
-            Telemetry, token consumption, and compute cost aggregation across your organization for the last {u.days} days.
+          <h1 className="page-title">Usage</h1>
+          <p className="page-desc">
+            Resource consumption and spend over the last {u.days} days.
           </p>
         </div>
       </header>
@@ -26,12 +24,7 @@ export default async function UsagePage() {
       {/* Primary KPI Grid */}
       <section className="stat-grid">
         <div className="card stat">
-          <div className="stat-head">
-            <span className="stat-label">Total Orchestrations</span>
-            <span className="stat-icon">
-              <IconLayers width={15} height={15} />
-            </span>
-          </div>
+          <span className="stat-label">Runs</span>
           <span className="stat-value">{u.total_runs}</span>
           <span className="muted" style={{ fontSize: "11px", marginTop: "4px" }}>
             last {u.days} days
@@ -39,44 +32,29 @@ export default async function UsagePage() {
         </div>
 
         <div className="card stat">
-          <div className="stat-head">
-            <span className="stat-label">Critic Pass Rate</span>
-            <span className="stat-icon" style={{ color: "var(--green)" }}>
-              <IconCheckCircle width={15} height={15} />
-            </span>
-          </div>
+          <span className="stat-label">Pass Rate</span>
           <span className="stat-value ok">
             {passRate}%
-            <span className="muted" style={{ fontSize: "13px", fontWeight: 400, marginLeft: "6px" }}>
+            <span className="muted" style={{ fontSize: "12px", fontWeight: 400, marginLeft: "6px" }}>
               ({u.runs_passed}/{u.total_runs})
             </span>
           </span>
           <span className="muted" style={{ fontSize: "11px", marginTop: "4px" }}>
-            verified outputs
+            accepted
           </span>
         </div>
 
         <div className="card stat">
-          <div className="stat-head">
-            <span className="stat-label">Total Tokens</span>
-            <span className="stat-icon" style={{ color: "var(--cyan)" }}>
-              <IconCpu width={15} height={15} />
-            </span>
-          </div>
-          <span className="stat-value accent">{formatTokens(u.total_tokens)}</span>
+          <span className="stat-label">Tokens</span>
+          <span className="stat-value">{formatTokens(u.total_tokens)}</span>
           <span className="muted" style={{ fontSize: "11px", marginTop: "4px" }}>
             ~{formatTokens(avgTokensPerRun)} / run
           </span>
         </div>
 
         <div className="card stat">
-          <div className="stat-head">
-            <span className="stat-label">Estimated Spend</span>
-            <span className="stat-icon" style={{ color: "var(--violet)" }}>
-              <IconCoins width={15} height={15} />
-            </span>
-          </div>
-          <span className="stat-value accent">{formatCost(u.total_cost)}</span>
+          <span className="stat-label">Cost</span>
+          <span className="stat-value">{formatCost(u.total_cost)}</span>
           <span className="muted" style={{ fontSize: "11px", marginTop: "4px" }}>
             ~{formatCost(avgCostPerRun)} / run
           </span>
@@ -86,26 +64,15 @@ export default async function UsagePage() {
       {/* Daily Volume Bar Chart */}
       <section className="card">
         <div className="card-head">
-          <div>
-            <div className="card-title">
-              <span className="card-title-icon">
-                <IconActivity width={15} height={15} />
-              </span>
-              Execution Activity
-            </div>
-            <div className="card-desc">Daily run volume and resource utilization over the past {u.days} days</div>
-          </div>
+          <div className="card-title">Activity</div>
         </div>
 
         {u.per_day.length === 0 ? (
-          <div className="empty">
-            <span className="empty-icon">
-              <IconXCircle width={18} height={18} />
-            </span>
-            No run activity recorded in the last {u.days} days.
+          <div className="empty" style={{ padding: "32px 20px" }}>
+            No activity recorded in the last {u.days} days.
           </div>
         ) : (
-          <div className="bars" style={{ height: "180px", paddingTop: "20px" }}>
+          <div className="bars" style={{ height: "160px", paddingTop: "16px" }}>
             {u.per_day.map((d) => {
               const heightPct = Math.max(6, Math.round((d.runs / maxRuns) * 100));
               return (
@@ -119,8 +86,8 @@ export default async function UsagePage() {
                     className="bar"
                     style={{
                       height: `${heightPct}%`,
-                      background: d.runs > 0 ? "var(--grad)" : "var(--surface-3)",
-                      borderRadius: "4px 4px 0 0",
+                      background: d.runs > 0 ? "var(--indigo)" : "var(--surface-3)",
+                      borderRadius: "3px 3px 0 0",
                     }}
                   />
                   <span className="bar-label">{d.date.slice(5)}</span>
@@ -135,15 +102,7 @@ export default async function UsagePage() {
       <div className="two-col">
         <section className="card">
           <div className="card-head">
-            <div>
-              <div className="card-title">
-                <span className="card-title-icon">
-                  <IconCpu width={15} height={15} />
-                </span>
-                Model Spend & Distribution
-              </div>
-              <div className="card-desc">Token consumption partitioned by foundation model</div>
-            </div>
+            <div className="card-title">Models</div>
           </div>
 
           {u.per_model.length === 0 ? (
@@ -186,7 +145,7 @@ export default async function UsagePage() {
                                 style={{
                                   width: `${costShare}%`,
                                   height: "100%",
-                                  background: "var(--grad)",
+                                  background: "var(--indigo)",
                                 }}
                               />
                             </div>
@@ -208,15 +167,7 @@ export default async function UsagePage() {
 
         <section className="card">
           <div className="card-head">
-            <div>
-              <div className="card-title">
-                <span className="card-title-icon">
-                  <IconLayers width={15} height={15} />
-                </span>
-                Outcome Distribution
-              </div>
-              <div className="card-desc">Execution status breakdown</div>
-            </div>
+            <div className="card-title">Status</div>
           </div>
 
           {u.per_status.length === 0 ? (
@@ -230,7 +181,7 @@ export default async function UsagePage() {
                   <tr>
                     <th>Status</th>
                     <th>Count</th>
-                    <th>Distribution</th>
+                    <th>Share</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -239,7 +190,7 @@ export default async function UsagePage() {
                     return (
                       <tr key={s.status}>
                         <td>
-                          <span className={`badge status-${s.status}`}>{s.status.toUpperCase()}</span>
+                          <span className={`badge status-${s.status}`}>{s.status}</span>
                         </td>
                         <td className="mono" style={{ fontWeight: 600 }}>
                           {s.runs}
@@ -249,9 +200,9 @@ export default async function UsagePage() {
                             <div
                               style={{
                                 width: 80,
-                                height: 6,
+                                height: 4,
                                 background: "var(--surface-3)",
-                                borderRadius: 3,
+                                borderRadius: 2,
                                 overflow: "hidden",
                               }}
                             >

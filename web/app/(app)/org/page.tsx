@@ -42,46 +42,16 @@ export default async function OrgPage() {
     );
   }
 
-  const adminCount = org.members.filter((m) => m.role === "admin").length;
   const memberCount = org.members.length;
-  const activeInvitesCount = invites.filter((i) => !i.used_at).length;
 
   return (
     <div className="page">
       <header className="page-head">
         <div>
           <h1 className="page-title">{org.name}</h1>
-          <p className="page-desc">Workspace administration, team access control, and telemetry limits.</p>
+          <p className="page-desc">Workspace settings, members, and API credentials.</p>
         </div>
       </header>
-
-      {/* Telemetry Metrics Ribbon */}
-      <div className="metrics-ribbon">
-        <div className="metric-tile">
-          <span className="metric-tile-label">Team Members</span>
-          <span className="metric-tile-val">
-            {memberCount} <span className="metric-tile-unit">({adminCount} admin{adminCount !== 1 ? "s" : ""})</span>
-          </span>
-        </div>
-        <div className="metric-tile">
-          <span className="metric-tile-label">Pending Invites</span>
-          <span className="metric-tile-val" style={{ color: "var(--cyan)" }}>
-            {activeInvitesCount} <span className="metric-tile-unit">open</span>
-          </span>
-        </div>
-        <div className="metric-tile">
-          <span className="metric-tile-label">API Rate Limit</span>
-          <span className="metric-tile-val" style={{ color: "var(--indigo)" }}>
-            {org.rate_limit_per_min.toLocaleString()} <span className="metric-tile-unit">req / min</span>
-          </span>
-        </div>
-        <div className="metric-tile">
-          <span className="metric-tile-label">Max Concurrency</span>
-          <span className="metric-tile-val" style={{ color: "var(--green)" }}>
-            {org.max_concurrent_runs} <span className="metric-tile-unit">parallel runs</span>
-          </span>
-        </div>
-      </div>
 
       {/* Admin controls: settings, invites, API keys */}
       <OrgAdminPanel org={org} invites={invites} keys={keys} />
@@ -89,14 +59,11 @@ export default async function OrgPage() {
       {/* Members roster */}
       <section className="card org-card">
         <div className="card-head">
-          <div>
-            <div className="card-title">
-              <span className="card-title-icon">
-                <IconBuilding width={14} height={14} />
-              </span>
-              Workspace Members
-            </div>
-            <div className="card-desc">{memberCount} people with access to this workspace</div>
+          <div className="card-title">
+            <span className="card-title-icon">
+              <IconBuilding width={14} height={14} />
+            </span>
+            Members
           </div>
         </div>
         <div className="table-wrap">

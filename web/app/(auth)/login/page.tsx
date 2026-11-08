@@ -62,13 +62,9 @@ export default function LoginPage() {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.38, ease: EASE }}
     >
-      <div className="auth-brand">
-        <span className="brand-mark">◆</span>
-        <span className="brand-name">SYNAPSE</span>
-      </div>
-      <div>
-        <h1>Welcome back</h1>
-        <p className="auth-sub">Sign in to your orchestration workspace</p>
+      <div className="auth-header">
+        <h1 className="auth-title">Sign in to Synapse</h1>
+        <p className="auth-sub">Enter your credentials below</p>
       </div>
       <label>
         Email

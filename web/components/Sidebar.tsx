@@ -13,15 +13,15 @@ import { IconBolt, IconBuilding, IconChart, IconLogout, IconMenu, IconX } from "
 
 const SECTIONS = [
   {
-    label: "Platform",
+    label: "Workspace",
     links: [
-      { href: "/runs", label: "Runs & DAG", icon: <IconBolt className="nav-icon" /> },
-      { href: "/usage", label: "Usage & Cost", icon: <IconChart className="nav-icon" /> },
+      { href: "/runs", label: "Runs", icon: <IconBolt className="nav-icon" /> },
+      { href: "/usage", label: "Usage", icon: <IconChart className="nav-icon" /> },
     ],
   },
   {
-    label: "Settings",
-    links: [{ href: "/org", label: "Organization", icon: <IconBuilding className="nav-icon" /> }],
+    label: "Admin",
+    links: [{ href: "/org", label: "Settings", icon: <IconBuilding className="nav-icon" /> }],
   },
 ];
 

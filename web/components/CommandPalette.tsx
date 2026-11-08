@@ -24,7 +24,7 @@ export function CommandPalette() {
     {
       id: "new-run",
       title: "New Run",
-      description: "Start a new multi-agent orchestration task",
+      description: "Start a new run",
       icon: <IconPlus width={16} height={16} />,
       action: () => {
         router.push("/runs");
@@ -39,7 +39,7 @@ export function CommandPalette() {
     {
       id: "runs",
       title: "Runs",
-      description: "View all orchestration history and real-time streams",
+      description: "View run history",
       icon: <IconBolt width={16} height={16} />,
       action: () => {
         router.push("/runs");
@@ -49,8 +49,8 @@ export function CommandPalette() {
     },
     {
       id: "usage",
-      title: "Usage & Analytics",
-      description: "Token counts, model breakdown, and organization costs",
+      title: "Usage",
+      description: "View usage and costs",
       icon: <IconChart width={16} height={16} />,
       action: () => {
         router.push("/usage");
@@ -60,8 +60,8 @@ export function CommandPalette() {
     },
     {
       id: "org",
-      title: "Organization",
-      description: "Manage team members, rate limits, and API keys",
+      title: "Settings",
+      description: "Manage workspace and API keys",
       icon: <IconBuilding width={16} height={16} />,
       action: () => {
         router.push("/org");
@@ -71,8 +71,8 @@ export function CommandPalette() {
     },
     {
       id: "api-docs",
-      title: "OpenAPI Documentation",
-      description: "Interactive Swagger UI for the FastAPI REST API",
+      title: "API Documentation",
+      description: "FastAPI interactive documentation",
       icon: <span style={{ fontSize: 13, fontWeight: 700 }}>API</span>,
       action: () => {
         window.open("http://127.0.0.1:8000/docs", "_blank");

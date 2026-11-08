@@ -94,13 +94,9 @@ export default function SignupPage() {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.38, ease: EASE }}
     >
-      <div className="auth-brand">
-        <span className="brand-mark">◆</span>
-        <span className="brand-name">SYNAPSE</span>
-      </div>
-      <div>
-        <h1>Create account</h1>
-        <p className="auth-sub">Provision a workspace in under a minute</p>
+      <div className="auth-header">
+        <h1 className="auth-title">Create an account</h1>
+        <p className="auth-sub">Enter your details to provision a workspace</p>
       </div>
       <label>
         Name
