@@ -37,49 +37,15 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
 
   const counts = (f: (typeof FILTERS)[number]) => runs.filter((r) => matches(r, f)).length;
 
-  // Aggregate metrics
-  const completedRuns = runs.filter((r) => r.status === "completed");
-  const passedRuns = runs.filter((r) => r.passed === true);
-  const successRate =
-    completedRuns.length > 0 ? ((passedRuns.length / completedRuns.length) * 100).toFixed(1) : "100.0";
-  const totalTokens = runs.reduce((acc, r) => acc + (r.total_tokens || 0), 0);
-  const totalCost = runs.reduce((acc, r) => acc + (r.total_cost || 0), 0);
-
   return (
     <section className="runs-container">
-      {/* Precision Telemetry Ribbon */}
-      <div className="metrics-ribbon">
-        <div className="metric-tile">
-          <span className="metric-tile-label">Total Orchestrations</span>
-          <span className="metric-tile-val">{total}</span>
-        </div>
-        <div className="metric-tile">
-          <span className="metric-tile-label">Critic Pass Rate</span>
-          <span className="metric-tile-val" style={{ color: "var(--green)" }}>
-            {successRate}%
-          </span>
-        </div>
-        <div className="metric-tile">
-          <span className="metric-tile-label">Compute Processed</span>
-          <span className="metric-tile-val" style={{ color: "var(--cyan)" }}>
-            {formatTokens(totalTokens)} <span className="metric-tile-unit">tokens</span>
-          </span>
-        </div>
-        <div className="metric-tile">
-          <span className="metric-tile-label">Estimated Spend</span>
-          <span className="metric-tile-val" style={{ color: "var(--text)" }}>
-            {formatCost(totalCost)} <span className="metric-tile-unit">USD</span>
-          </span>
-        </div>
-      </div>
-
       {/* Table / Grid Container */}
       <div className="data-panel">
         <div className="data-panel-header">
           <div className="data-panel-left">
-            <span className="data-panel-title">Execution History</span>
+            <span className="data-panel-title">History</span>
             <span className="data-panel-count">
-              {visible.length} of {total} records
+              {visible.length} of {total}
             </span>
           </div>
 

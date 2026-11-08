@@ -160,7 +160,9 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
 
         <div className="org-settings-grid">
           <div className="org-field">
-            <label htmlFor="org-name-input" className="org-field-label">Workspace name</label>
+            <label htmlFor="org-name-input" className="org-field-label">
+              <span>Workspace name</span>
+            </label>
             <input
               id="org-name-input"
               className="org-field-input"
@@ -171,7 +173,8 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
           </div>
           <div className="org-field">
             <label htmlFor="rate-limit-input" className="org-field-label">
-              Rate limit <span className="org-field-hint">req / min</span>
+              <span>Rate limit</span>
+              <span className="org-field-hint">req / min</span>
             </label>
             <input
               id="rate-limit-input"
@@ -185,7 +188,8 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
           </div>
           <div className="org-field">
             <label htmlFor="max-concurrent-input" className="org-field-label">
-              Max concurrent runs
+              <span>Max concurrent runs</span>
+              <span className="org-field-hint">parallel</span>
             </label>
             <input
               id="max-concurrent-input"

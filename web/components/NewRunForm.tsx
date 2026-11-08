@@ -6,26 +6,7 @@ import { useState } from "react";
 import { clientFetch } from "@/lib/client";
 import { IconArrowRight } from "./icons";
 
-const EXAMPLES = [
-  {
-    category: "Architecture",
-    task: "Design a fault-tolerant event-driven migration plan for our legacy monolithic service.",
-  },
-  {
-    category: "Security",
-    task: "Perform a comprehensive threat model and compliance review for zero-trust API access.",
-  },
-  {
-    category: "Strategy",
-    task: "Evaluate multi-region deployment tradeoffs and latency optimization across EU & US.",
-  },
-  {
-    category: "Pricing",
-    task: "Audit subscription tiers and construct an enterprise usage-based compute pricing model.",
-  },
-];
-
-const ITERATION_PRESETS = [1, 2, 3, 5, 8];
+const ITERATION_PRESETS = [1, 2, 3, 5];
 const MAX_LEN = 20000;
 
 export function NewRunForm() {
@@ -73,8 +54,8 @@ export function NewRunForm() {
                 submit();
               }
             }}
-            placeholder="Describe an objective or instruction set for the dynamic multi-agent team..."
-            rows={3}
+            placeholder="Describe a task or objective for the agent team..."
+            rows={2}
             minLength={5}
             maxLength={MAX_LEN}
             required
@@ -85,40 +66,18 @@ export function NewRunForm() {
 
         <div className="composer-toolbar">
           <div className="composer-tools-left">
-            <div className="composer-segment-group">
-              <span className="composer-hint-label">Critic retries:</span>
-              <div className="composer-segment" role="group" aria-label="Max iterations">
-                {ITERATION_PRESETS.map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    className={`composer-seg-btn${maxIterations === p ? " active" : ""}`}
-                    onClick={() => setMaxIterations(p)}
-                  >
-                    {p}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="composer-template-group">
-              <span className="composer-hint-label">Templates:</span>
-              <div className="composer-templates">
-                {EXAMPLES.map((ex) => (
-                  <button
-                    key={ex.category}
-                    type="button"
-                    className="composer-template-pill"
-                    onClick={() => {
-                      setTask(ex.task);
-                      setError("");
-                    }}
-                    title={ex.task}
-                  >
-                    {ex.category}
-                  </button>
-                ))}
-              </div>
+            <span className="composer-hint-label">Retries:</span>
+            <div className="composer-segment" role="group" aria-label="Max iterations">
+              {ITERATION_PRESETS.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  className={`composer-seg-btn${maxIterations === p ? " active" : ""}`}
+                  onClick={() => setMaxIterations(p)}
+                >
+                  {p}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -131,12 +90,12 @@ export function NewRunForm() {
             >
               {busy ? (
                 <>
-                  <span className="spinner" /> Synthesizing…
+                  <span className="spinner" /> Starting…
                 </>
               ) : (
                 <>
-                  Execute Run
-                  <IconArrowRight width={13} height={13} />
+                  Run
+                  <IconArrowRight width={12} height={12} />
                 </>
               )}
             </button>
