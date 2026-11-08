@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { clientFetch } from "@/lib/client";
 import type { ApiKeyCreatedOut, ApiKeyOut, InviteOut, OrgOut } from "@/lib/types";
-import { IconBuilding, IconCheck, IconCopy, IconKey, IconPlus, IconShield, IconUsers } from "./icons";
+import { IconCheck, IconCopy, IconKey, IconPlus, IconShield, IconSettings, IconUsers } from "./icons";
 
 interface OrgAdminPanelProps {
   org: OrgOut;
@@ -127,132 +127,114 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
 
   return (
     <>
-      {/* Settings Form */}
-      <form className="card" onSubmit={saveSettings}>
+      {/* Global error banner */}
+      {error && (
+        <div className="org-error-banner">
+          {error}
+        </div>
+      )}
+
+      {/* ── Settings ─────────────────────────────────── */}
+      <form className="card org-card" onSubmit={saveSettings}>
         <div className="card-head">
           <div>
             <div className="card-title">
               <span className="card-title-icon">
-                <IconBuilding width={15} height={15} />
+                <IconSettings width={14} height={14} />
               </span>
-              Organization Settings
+              Workspace Settings
             </div>
-            <div className="card-desc">Configure workspace identity, rate limits, and concurrency caps</div>
+            <div className="card-desc">Name, rate limits, and concurrency controls</div>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            {saved && (
+              <span className="org-saved-hint">
+                <IconCheck width={12} height={12} /> Saved
+              </span>
+            )}
+            <button className="btn primary small" disabled={busy}>
+              {busy ? <><span className="spinner" /> Saving…</> : "Save changes"}
+            </button>
           </div>
         </div>
 
-        <div className="form-grid">
-          <label htmlFor="org-name-input">
-            Organization name
+        <div className="org-settings-grid">
+          <div className="org-field">
+            <label htmlFor="org-name-input" className="org-field-label">Workspace name</label>
             <input
               id="org-name-input"
+              className="org-field-input"
               value={orgName}
               onChange={(e) => setOrgName(e.target.value)}
-              placeholder="E.g. Acme Corp"
+              placeholder="e.g. Acme Corp"
             />
-          </label>
-          <label htmlFor="rate-limit-input">
-            Rate limit <span className="hint">(requests / min)</span>
+          </div>
+          <div className="org-field">
+            <label htmlFor="rate-limit-input" className="org-field-label">
+              Rate limit <span className="org-field-hint">req / min</span>
+            </label>
             <input
               id="rate-limit-input"
+              className="org-field-input"
               type="number"
               min={1}
               max={10000}
               value={rateLimit}
               onChange={(e) => setRateLimit(e.target.value)}
             />
-          </label>
-          <label htmlFor="max-concurrent-input">
-            Max concurrent runs
+          </div>
+          <div className="org-field">
+            <label htmlFor="max-concurrent-input" className="org-field-label">
+              Max concurrent runs
+            </label>
             <input
               id="max-concurrent-input"
+              className="org-field-input"
               type="number"
               min={1}
               max={100}
               value={maxConcurrent}
               onChange={(e) => setMaxConcurrent(e.target.value)}
             />
-          </label>
-        </div>
-
-        {error && (
-          <div
-            className="error"
-            style={{
-              background: "var(--red-soft)",
-              border: "1px solid rgba(244,122,134,0.3)",
-              padding: "9px 12px",
-              borderRadius: 8,
-              marginBottom: 12,
-            }}
-          >
-            {error}
           </div>
-        )}
-
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginTop: 6 }}>
-          <button className="btn primary" disabled={busy}>
-            {busy ? (
-              <>
-                <span className="spinner" /> Saving…
-              </>
-            ) : (
-              "Save settings"
-            )}
-          </button>
-          {saved && (
-            <span
-              style={{
-                color: "var(--green)",
-                fontSize: "0.85rem",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.3rem",
-              }}
-            >
-              <IconCheck width={14} height={14} /> Settings saved successfully
-            </span>
-          )}
         </div>
       </form>
 
-      {/* Team Invites */}
-      <section className="card">
+      {/* ── Team Invites ─────────────────────────────── */}
+      <section className="card org-card">
         <div className="card-head">
           <div>
             <div className="card-title">
-              <span className="card-title-icon" style={{ color: "var(--cyan)" }}>
-                <IconUsers width={15} height={15} />
+              <span className="card-title-icon">
+                <IconUsers width={14} height={14} />
               </span>
               Team Invites
             </div>
             <div className="card-desc">
-              {activeInvites.length} active invite{activeInvites.length === 1 ? "" : "s"} available
+              {activeInvites.length} active invite{activeInvites.length !== 1 ? "s" : ""}
             </div>
           </div>
-          <div className="inline-actions" style={{ display: "flex", gap: "6px" }}>
+          <div className="org-invite-actions">
             <button type="button" className="btn ghost small" onClick={() => createInvite("member")}>
-              <IconPlus width={13} height={13} /> Member Invite
+              <IconPlus width={12} height={12} /> Member
             </button>
             <button type="button" className="btn ghost small" onClick={() => createInvite("admin")}>
-              <IconShield width={13} height={13} /> Admin Invite
+              <IconShield width={12} height={12} /> Admin
             </button>
           </div>
         </div>
 
         {activeInvites.length === 0 ? (
-          <div className="empty">
-            <span className="empty-icon">
-              <IconUsers width={18} height={18} />
-            </span>
-            No active invites. Generate an invite link to onboard teammates.
+          <div className="org-empty">
+            <span className="org-empty-icon"><IconUsers width={16} height={16} /></span>
+            <span>No active invites. Generate an invite link to onboard teammates.</span>
           </div>
         ) : (
           <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
-                  <th>Invite Code</th>
+                  <th>Code</th>
                   <th>Role</th>
                   <th>Expires</th>
                   <th className="row-actions" style={{ width: 0 }} />
@@ -261,21 +243,22 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
               <tbody>
                 {activeInvites.map((i) => (
                   <tr key={i.id}>
-                    <td className="mono" style={{ fontWeight: 600 }}>
-                      {i.code}
+                    <td>
+                      <code className="org-code">{i.code}</code>
                     </td>
                     <td>
-                      <span className={`badge ${i.role === "admin" ? "admin" : "muted"}`}>{i.role}</span>
+                      <span className={`role-pill${i.role === "admin" ? " role-admin" : ""}`}>
+                        {i.role}
+                      </span>
                     </td>
-                    <td className="muted">{new Date(i.expires_at).toLocaleDateString()}</td>
+                    <td className="muted" style={{ fontSize: 12 }}>
+                      {new Date(i.expires_at).toLocaleDateString(undefined, {
+                        month: "short", day: "numeric", year: "numeric",
+                      })}
+                    </td>
                     <td className="row-actions row-reveal">
                       <button className="btn ghost small" onClick={() => copy(i.code)}>
-                        {copied === i.code ? (
-                          <IconCheck width={13} height={13} />
-                        ) : (
-                          <IconCopy width={13} height={13} />
-                        )}
-                        {copied === i.code ? "Copied" : "Copy"}
+                        {copied === i.code ? <><IconCheck width={12} height={12} /> Copied</> : <><IconCopy width={12} height={12} /> Copy</>}
                       </button>
                       <button
                         className={`btn small ${confirmRevokeInvite === i.id ? "danger" : "ghost"}`}
@@ -292,77 +275,56 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
         )}
       </section>
 
-      {/* API Keys */}
-      <section className="card">
+      {/* ── API Keys ─────────────────────────────────── */}
+      <section className="card org-card">
         <div className="card-head">
           <div>
             <div className="card-title">
-              <span className="card-title-icon" style={{ color: "var(--violet)" }}>
-                <IconKey width={15} height={15} />
+              <span className="card-title-icon">
+                <IconKey width={14} height={14} />
               </span>
               API Keys
             </div>
-            <div className="card-desc">Programmatic tokens for CI/CD pipelines, SDK integrations, and automated runs</div>
+            <div className="card-desc">Programmatic access for CI/CD, SDK integrations, and automation</div>
           </div>
         </div>
 
+        {/* Once-shown secret key reveal */}
         {onceKey && (
-          <div
-            className="once-key"
-            style={{
-              background: "rgba(109, 126, 242, 0.12)",
-              border: "1px solid rgba(109, 126, 242, 0.35)",
-              borderRadius: "var(--r-sm)",
-              padding: "12px 16px",
-              marginBottom: 16,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 12,
-            }}
-          >
-            <div>
-              <div style={{ fontSize: "12px", color: "var(--indigo)", fontWeight: 600, marginBottom: 4 }}>
-                Secret API Key — copy it now; it cannot be shown again:
-              </div>
-              <code className="mono" style={{ fontSize: "13px", color: "var(--text)" }}>
-                {onceKey}
-              </code>
+          <div className="org-secret-reveal">
+            <div className="org-secret-label">
+              <IconKey width={12} height={12} />
+              Secret key — copy now, it cannot be shown again
             </div>
-            <button className="btn ghost small" onClick={() => copy(onceKey)}>
-              {copied === onceKey ? <IconCheck width={13} height={13} /> : <IconCopy width={13} height={13} />}
-              {copied === onceKey ? "Copied" : "Copy key"}
-            </button>
+            <div className="org-secret-row">
+              <code className="org-secret-code">{onceKey}</code>
+              <button className="btn ghost small" onClick={() => copy(onceKey)}>
+                {copied === onceKey ? <><IconCheck width={12} height={12} /> Copied</> : <><IconCopy width={12} height={12} /> Copy</>}
+              </button>
+            </div>
           </div>
         )}
 
-        <form
-          className="inline-form"
-          onSubmit={createKey}
-          style={{ display: "flex", gap: "8px", marginBottom: 16 }}
-        >
-          <label htmlFor="new-key-name" className="sr-only">
-            API key name
-          </label>
+        {/* Create new key */}
+        <form className="org-key-form" onSubmit={createKey}>
+          <label htmlFor="new-key-name" className="sr-only">API key label</label>
           <input
             id="new-key-name"
+            className="org-field-input"
             value={newKeyName}
             onChange={(e) => setNewKeyName(e.target.value)}
-            placeholder="Key label (e.g. production-worker, ci-runner)"
-            aria-label="API key name"
-            style={{ flex: 1 }}
+            placeholder="Key label — e.g. production-worker, ci-runner"
+            aria-label="API key label"
           />
-          <button className="btn primary" disabled={!newKeyName.trim()}>
-            Create Key
+          <button className="btn primary small" disabled={!newKeyName.trim()}>
+            <IconPlus width={12} height={12} /> Create key
           </button>
         </form>
 
         {keys.length === 0 ? (
-          <div className="empty">
-            <span className="empty-icon">
-              <IconKey width={18} height={18} />
-            </span>
-            No API keys generated yet.
+          <div className="org-empty">
+            <span className="org-empty-icon"><IconKey width={16} height={16} /></span>
+            <span>No API keys yet. Create one to integrate with the REST API.</span>
           </div>
         ) : (
           <div className="table-wrap">
@@ -370,7 +332,7 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
               <thead>
                 <tr>
                   <th>Label</th>
-                  <th>Key Prefix</th>
+                  <th>Prefix</th>
                   <th>Role</th>
                   <th>Last Used</th>
                   <th>Status</th>
@@ -381,19 +343,21 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
                 {keys.map((k) => (
                   <tr key={k.id}>
                     <td style={{ fontWeight: 600 }}>{k.name}</td>
-                    <td className="mono muted">{k.prefix}…</td>
+                    <td><code className="org-prefix">{k.prefix}…</code></td>
                     <td>
-                      <span className="badge muted">{k.role}</span>
+                      <span className={`role-pill${k.role === "admin" ? " role-admin" : ""}`}>{k.role}</span>
                     </td>
-                    <td className="muted">
-                      {k.last_used_at ? new Date(k.last_used_at).toLocaleString() : "Never"}
+                    <td className="muted" style={{ fontSize: 12 }}>
+                      {k.last_used_at
+                        ? new Date(k.last_used_at).toLocaleString(undefined, {
+                            month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+                          })
+                        : "Never"}
                     </td>
                     <td>
-                      {k.revoked_at ? (
-                        <span className="badge status-cancelled">REVOKED</span>
-                      ) : (
-                        <span className="badge status-completed">ACTIVE</span>
-                      )}
+                      <span className={`key-status-pill${k.revoked_at ? " revoked" : " active"}`}>
+                        {k.revoked_at ? "Revoked" : "Active"}
+                      </span>
                     </td>
                     <td className="row-actions row-reveal">
                       {!k.revoked_at && (
@@ -401,7 +365,7 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
                           className={`btn small ${confirmRevokeKey === k.id ? "danger" : "ghost"}`}
                           onClick={() => revokeKey(k.id)}
                         >
-                          {confirmRevokeKey === k.id ? "Confirm Revoke?" : "Revoke"}
+                          {confirmRevokeKey === k.id ? "Confirm revoke?" : "Revoke"}
                         </button>
                       )}
                     </td>

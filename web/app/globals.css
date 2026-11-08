@@ -2153,7 +2153,298 @@ button {
   align-items: start;
 }
 
-/* ------------------------------------------------------------- org settings */
+/* ------------------------------------------------------------- org admin page */
+
+/* Scoped org card with flush headers and edge-to-edge tables */
+.org-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.org-card .card-head {
+  padding: 14px 20px;
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.org-card .card-actions {
+  padding: 14px 20px;
+  margin-top: 0;
+}
+
+/* Settings grid */
+.org-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  padding: 18px 20px 20px;
+}
+
+/* Form field */
+.org-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.org-field-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+  letter-spacing: 0.01em;
+}
+
+.org-field-hint {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.org-field-input {
+  width: 100%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 7px 10px;
+  font-size: 13.5px;
+  color: var(--text);
+  font-family: var(--sans);
+  transition: border-color var(--d-fast) var(--ease), box-shadow var(--d-fast) var(--ease);
+  outline: none;
+}
+
+.org-field-input:focus {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px var(--indigo-soft);
+  background: var(--surface-1);
+}
+
+/* Saved hint */
+.org-saved-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--green);
+  font-weight: 550;
+}
+
+/* Error banner */
+.org-error-banner {
+  background: var(--red-soft);
+  border: 1px solid rgba(220, 38, 38, 0.2);
+  border-radius: var(--r-sm);
+  color: var(--red);
+  font-size: 12.5px;
+  padding: 10px 14px;
+}
+
+/* Invite actions */
+.org-invite-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Monospace invite code */
+.org-code {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xs);
+  padding: 2px 7px;
+}
+
+/* API key prefix display */
+.org-prefix {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xs);
+  padding: 1px 6px;
+}
+
+/* Secret key reveal banner */
+.org-secret-reveal {
+  margin: 0 20px 16px;
+  background: var(--indigo-soft);
+  border: 1px solid var(--indigo);
+  border-radius: var(--r-sm);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.org-secret-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--indigo);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.org-secret-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.org-secret-code {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--text);
+  word-break: break-all;
+  flex: 1;
+}
+
+/* Create key form */
+.org-key-form {
+  display: flex;
+  gap: 8px;
+  padding: 0 20px 16px;
+  align-items: center;
+}
+
+.org-key-form .org-field-input {
+  flex: 1;
+}
+
+/* Key status pill */
+.key-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: var(--r-xs);
+  border: 1px solid;
+}
+
+.key-status-pill.active {
+  color: var(--green);
+  background: var(--green-soft);
+  border-color: rgba(22, 163, 74, 0.25);
+}
+
+.key-status-pill.revoked {
+  color: var(--muted);
+  background: var(--surface-2);
+  border-color: var(--border);
+  text-decoration: line-through;
+}
+
+/* Role pill */
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: var(--r-xs);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  background: var(--surface-2);
+}
+
+.role-pill.role-admin {
+  color: var(--violet);
+  background: var(--violet-soft);
+  border-color: rgba(99, 102, 241, 0.25);
+}
+
+/* Member info */
+.member-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.member-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.member-email {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Access denied state */
+.org-access-denied {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 20px;
+  text-align: center;
+}
+
+.org-denied-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.org-denied-title {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text);
+  margin: 4px 0 0;
+}
+
+.org-denied-sub {
+  font-size: 12.5px;
+  color: var(--muted);
+  max-width: 320px;
+}
+
+/* Empty state */
+.org-empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 20px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.org-empty-icon {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+/* Legacy org classes (kept for backward compat) */
 .form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -2205,19 +2496,19 @@ button {
 .member-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .member-avatar {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 9px;
+  border-radius: 50%;
   background: var(--surface-3);
   border: 1px solid var(--border);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   color: var(--text-dim);
 }

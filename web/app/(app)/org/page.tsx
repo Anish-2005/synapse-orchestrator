@@ -1,5 +1,5 @@
 import { OrgAdminPanel } from "@/components/OrgAdminPanel";
-import { IconBuilding, IconUsers } from "@/components/icons";
+import { IconBuilding, IconShield } from "@/components/icons";
 import { ApiError, fetchApiKeys, fetchInvites, fetchOrg } from "@/lib/server";
 import type { ApiKeyOut, InviteOut, OrgOut } from "@/lib/types";
 
@@ -25,44 +25,78 @@ export default async function OrgPage() {
       <div className="page">
         <header className="page-head">
           <div>
-            <div className="page-eyebrow">Administration</div>
-            <h1>Organization</h1>
+            <h1 className="page-title">Organization</h1>
+            <p className="page-desc">Workspace settings, members, and credentials.</p>
           </div>
         </header>
-        <section className="card">
-          <div className="empty">
-            <span className="empty-icon">
-              <IconBuilding width={18} height={18} />
+        <section className="card org-card">
+          <div className="org-access-denied">
+            <span className="org-denied-icon">
+              <IconShield width={20} height={20} />
             </span>
-            This area is restricted to organization administrators.
+            <p className="org-denied-title">Restricted access</p>
+            <p className="org-denied-sub">This area is only accessible to organization administrators.</p>
           </div>
         </section>
       </div>
     );
   }
 
+  const adminCount = org.members.filter((m) => m.role === "admin").length;
+  const memberCount = org.members.length;
+  const activeInvitesCount = invites.filter((i) => !i.used_at).length;
+
   return (
     <div className="page">
       <header className="page-head">
         <div>
-          <div className="page-eyebrow">Administration</div>
-          <h1>{org.name}</h1>
-          <p className="sub">Settings, members, invites, and API keys.</p>
+          <h1 className="page-title">{org.name}</h1>
+          <p className="page-desc">Workspace administration, team access control, and telemetry limits.</p>
         </div>
       </header>
 
+      {/* Telemetry Metrics Ribbon */}
+      <div className="metrics-ribbon">
+        <div className="metric-tile">
+          <span className="metric-tile-label">Team Members</span>
+          <span className="metric-tile-val">
+            {memberCount} <span className="metric-tile-unit">({adminCount} admin{adminCount !== 1 ? "s" : ""})</span>
+          </span>
+        </div>
+        <div className="metric-tile">
+          <span className="metric-tile-label">Pending Invites</span>
+          <span className="metric-tile-val" style={{ color: "var(--cyan)" }}>
+            {activeInvitesCount} <span className="metric-tile-unit">open</span>
+          </span>
+        </div>
+        <div className="metric-tile">
+          <span className="metric-tile-label">API Rate Limit</span>
+          <span className="metric-tile-val" style={{ color: "var(--indigo)" }}>
+            {org.rate_limit_per_min.toLocaleString()} <span className="metric-tile-unit">req / min</span>
+          </span>
+        </div>
+        <div className="metric-tile">
+          <span className="metric-tile-label">Max Concurrency</span>
+          <span className="metric-tile-val" style={{ color: "var(--green)" }}>
+            {org.max_concurrent_runs} <span className="metric-tile-unit">parallel runs</span>
+          </span>
+        </div>
+      </div>
+
+      {/* Admin controls: settings, invites, API keys */}
       <OrgAdminPanel org={org} invites={invites} keys={keys} />
 
-      <section className="card">
+      {/* Members roster */}
+      <section className="card org-card">
         <div className="card-head">
           <div>
             <div className="card-title">
               <span className="card-title-icon">
-                <IconUsers width={15} height={15} />
+                <IconBuilding width={14} height={14} />
               </span>
-              Members
+              Workspace Members
             </div>
-            <div className="card-desc">{org.members.length} people in the workspace</div>
+            <div className="card-desc">{memberCount} people with access to this workspace</div>
           </div>
         </div>
         <div className="table-wrap">
@@ -80,18 +114,24 @@ export default async function OrgPage() {
                   <td>
                     <span className="member-row">
                       <span className="member-avatar">{initials(m.name || m.email || "?")}</span>
-                      <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-                        <span>{m.name}</span>
-                        <span className="mono muted" style={{ fontSize: 11 }}>
-                          {m.email}
-                        </span>
+                      <span className="member-info">
+                        <span className="member-name">{m.name || "—"}</span>
+                        <span className="member-email">{m.email}</span>
                       </span>
                     </span>
                   </td>
                   <td>
-                    <span className={`badge ${m.role === "admin" ? "admin" : "muted"}`}>{m.role}</span>
+                    <span className={`role-pill${m.role === "admin" ? " role-admin" : ""}`}>
+                      {m.role}
+                    </span>
                   </td>
-                  <td className="muted">{new Date(m.created_at).toLocaleDateString()}</td>
+                  <td className="muted mono" style={{ fontSize: 12 }}>
+                    {new Date(m.created_at).toLocaleDateString(undefined, {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
+                  </td>
                 </tr>
               ))}
             </tbody>
