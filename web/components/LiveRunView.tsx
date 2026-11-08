@@ -249,28 +249,23 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
             {liveIterations.map((i) => (
               <div key={i.iteration_number} className="verdict">
                 <div className="verdict-head">
-                  <span className="mono" style={{ color: "var(--text)" }}>
-                    iter {i.iteration_number}
-                  </span>
+                  <span className="verdict-iter-title">Iteration {i.iteration_number}</span>
                   {i.verdict ? (
-                    <>
-                      <span
-                        className={`score-ring${i.verdict.passed ? "" : " fail"}`}
-                        style={{ "--p": String(Math.max(0, Math.min(100, Math.round((i.verdict.score ?? 0) * 10)))) } as React.CSSProperties}
-                      >
-                        <span>{Math.round((i.verdict.score ?? 0) * 10)}</span>
+                    <div className="verdict-status-wrap">
+                      <span className="verdict-score-pill">
+                        Score {Math.round((i.verdict.score ?? 0) * 10)}/100
                       </span>
                       <StatusBadge status={i.verdict.passed ? "completed" : "failed"} />
-                    </>
+                    </div>
                   ) : (
-                    <span className="badge muted">PENDING</span>
+                    <span className="badge muted">Pending</span>
                   )}
                 </div>
                 {i.verdict?.feedback && <p className="verdict-feedback">{i.verdict.feedback}</p>}
                 {i.report && (
                   <details className="report">
-                    <summary style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <span>Report (Iteration {i.iteration_number})</span>
+                    <summary>
+                      <span>Iteration report</span>
                       <CopyButton text={i.report} label="Copy report" />
                     </summary>
                     <pre>{i.report}</pre>
