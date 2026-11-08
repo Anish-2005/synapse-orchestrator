@@ -33,38 +33,41 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         </div>
       </header>
 
-      <section className="run-meta-strip">
-        <div className="meta-item">
+      <div className="run-meta-bar">
+        <div className="run-meta-badges">
           <StatusBadge status={run.status} />
           <PassedBadge passed={run.passed} />
         </div>
-        <div className="meta-item">
-          <span className="meta-item-label">Model</span>
-          <span className="meta-item-val">{run.model ?? "—"}</span>
-        </div>
-        <div className="meta-item">
-          <span className="meta-item-label">Iterations</span>
-          <span className="meta-item-val">
-            {run.iterations_completed}<span className="muted">/{run.max_iterations}</span>
-          </span>
-        </div>
-        <div className="meta-item">
-          <span className="meta-item-label">Tokens</span>
-          <span className="meta-item-val">{formatTokens(run.total_tokens)}</span>
-        </div>
-        <div className="meta-item">
-          <span className="meta-item-label">Cost</span>
-          <span className="meta-item-val">{formatCost(run.total_cost)}</span>
-        </div>
-        <div className="meta-item">
-          <span className="meta-item-label">Duration</span>
-          <span className="meta-item-val">{formatDuration(run.started_at, run.finished_at)}</span>
-        </div>
-        <div className="meta-item">
-          <span className="meta-item-label">Created</span>
-          <span className="meta-item-val">{formatTs(run.created_at)}</span>
-        </div>
-      </section>
+        <span className="run-meta-dot">·</span>
+        <span className="run-meta-item">
+          <span>Model</span>
+          <strong>{run.model ?? "—"}</strong>
+        </span>
+        <span className="run-meta-dot">·</span>
+        <span className="run-meta-item">
+          <span>Iterations</span>
+          <strong>{run.iterations_completed}/{run.max_iterations}</strong>
+        </span>
+        <span className="run-meta-dot">·</span>
+        <span className="run-meta-item">
+          <span>Tokens</span>
+          <strong>{formatTokens(run.total_tokens)}</strong>
+        </span>
+        <span className="run-meta-dot">·</span>
+        <span className="run-meta-item">
+          <span>Cost</span>
+          <strong>{formatCost(run.total_cost)}</strong>
+        </span>
+        <span className="run-meta-dot">·</span>
+        <span className="run-meta-item">
+          <span>Duration</span>
+          <strong>{formatDuration(run.started_at, run.finished_at)}</strong>
+        </span>
+        <span className="run-meta-dot">·</span>
+        <span className="run-meta-item mono muted">
+          {formatTs(run.created_at)}
+        </span>
+      </div>
 
       {run.error && <div className="error card">{run.error}</div>}
 

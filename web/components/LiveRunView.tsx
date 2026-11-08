@@ -9,7 +9,7 @@ import { CopyButton } from "@/components/CopyButton";
 import { clientFetch } from "@/lib/client";
 import type { IterationOut, RunDetailOut, SynapseEvent } from "@/lib/types";
 import { useRunStream } from "@/lib/useRunStream";
-import { IconActivity, IconAlert, IconGitBranch, IconSparkles, IconSquare } from "./icons";
+import { IconActivity, IconClock, IconGitBranch, IconSquare } from "./icons";
 
 const RunGraph = dynamic(() => import("@/components/RunGraph").then((m) => m.RunGraph), {
   ssr: false,
@@ -283,7 +283,7 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
           <div>
             <div className="card-title">
               <span className="card-title-icon">
-                <IconAlert width={14} height={14} />
+                <IconClock width={14} height={14} />
               </span>
               Timeline
             </div>
@@ -327,7 +327,7 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
                   <span className="tl-line" />
                 </span>
                 <span className="event-label">{eventLabel(e)}</span>
-                {eventSummary(e) && <span className="event-summary">{eventSummary(e)}</span>}
+                <span className="event-summary">{eventSummary(e) || ""}</span>
                 <span className="event-ts">{new Date(e.ts * 1000).toLocaleTimeString()}</span>
               </li>
             ))}
@@ -339,25 +339,10 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
     {run.final_report && (
       <section className="card" style={{ marginTop: "1.25rem" }}>
         <div className="card-head">
-          <div>
-            <div className="card-title">
-              <span className="card-title-icon">
-                <IconSparkles width={14} height={14} />
-              </span>
-              Output
-            </div>
-          </div>
-          <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-            <span
-              className="mono muted"
-              style={{ fontSize: "11px", background: "var(--surface-2)", border: "1px solid var(--border)", padding: "2px 6px", borderRadius: "var(--r-xs)" }}
-            >
-              {run.final_report.split(/\s+/).length} words · {run.final_report.length} chars
-            </span>
-            <CopyButton text={run.final_report} label="Copy artifact" />
-          </div>
+          <div className="card-title">Output</div>
+          <CopyButton text={run.final_report} label="Copy" />
         </div>
-        <div className="artifact-body">
+        <div className="output-body">
           {run.final_report}
         </div>
       </section>
