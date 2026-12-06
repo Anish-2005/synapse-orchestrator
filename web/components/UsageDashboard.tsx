@@ -53,30 +53,37 @@ export function UsageDashboard({ initialUsage }: { initialUsage: UsageSummaryOut
           <button type="button" className="btn small" onClick={refresh}>Try again</button>
         </div>
       )}
-      <div className="usage-overview" aria-busy={pending}>
-        <UsageActivity daily={daily} hasRuns={runs > 0} />
-        <section className="usage-ledger" aria-labelledby="ledger-title">
-          <header>
-            <h2 id="ledger-title">Summary</h2>
-          </header>
-          <dl>
-            <div className="ledger-primary">
-              <dt>Estimated spend</dt><dd>{formatCost(cost)}</dd><span>{runs ? formatCost(cost / runs) + " per run · USD" : "USD"}</span>
-              <svg className="ledger-routing" width="110" height="106" viewBox="0 0 110 106" fill="none" aria-hidden="true">
-                <path d="M108 18H81a16 16 0 0 0-16 16v30a18 18 0 0 1-18 18H23M108 39H88a10 10 0 0 0-10 10v16a28 28 0 0 1-28 28H38M108 60H98a8 8 0 0 0-8 8 34 34 0 0 1-34 34" stroke="currentColor" strokeWidth="1" />
-                <circle cx="23" cy="82" r="2.5" fill="currentColor" />
-                <circle cx="38" cy="93" r="2.5" stroke="currentColor" />
-                <circle cx="78" cy="53" r="2.5" fill="currentColor" />
-              </svg>
-            </div>
-            <div><dt>Total runs</dt><dd>{integer(runs)}</dd></div>
-            <div><dt>Acceptance rate</dt><dd>{runs ? Math.round(accepted / runs * 100) + "%" : "—"}</dd><span>{runs ? integer(accepted) + " of " + integer(runs) + " accepted" : "No runs to review"}</span></div>
-            <div><dt>Tokens used</dt><dd>{formatTokens(tokens)}</dd><span>{formatTokens(usage.tokens_in)} in · {formatTokens(usage.tokens_out)} out</span></div>
-          </dl>
-        </section>
-      </div>
+      <dl className="usage-summary" aria-label="Usage summary" aria-busy={pending}>
+        <div>
+          <dt>Total runs</dt>
+          <dd>{integer(runs)}</dd>
+        </div>
+        <div>
+          <dt>Acceptance rate</dt>
+          <dd>
+            {runs ? Math.round(accepted / runs * 100) + "%" : "—"}
+            {runs > 0 && <small>{integer(accepted)} of {integer(runs)} accepted</small>}
+          </dd>
+        </div>
+        <div>
+          <dt>Tokens used</dt>
+          <dd>
+            {formatTokens(tokens)}
+            {tokens > 0 && <small>{formatTokens(usage.tokens_in)} in · {formatTokens(usage.tokens_out)} out</small>}
+          </dd>
+        </div>
+        <div>
+          <dt>Estimated spend</dt>
+          <dd>
+            {formatCost(cost)}
+            <small>{cost > 0 && runs > 0 ? formatCost(cost / runs) + " per run · USD" : "USD"}</small>
+          </dd>
+        </div>
+      </dl>
 
-      <div className="usage-breakdown" aria-busy={pending}>
+      <UsageActivity daily={daily} hasRuns={runs > 0} pending={pending} />
+
+      {runs > 0 && <div className="usage-breakdown" aria-busy={pending}>
         <section className="usage-section">
           <header><h2>Model usage</h2></header>
           {usage.per_model.length === 0 ? (
@@ -115,7 +122,7 @@ export function UsageDashboard({ initialUsage }: { initialUsage: UsageSummaryOut
             </ul>
           )}
         </section>
-      </div>
+      </div>}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 
 import { formatCost, formatTokens } from "./StatusBadge";
+import { IconArrowRight } from "./icons";
 
 export interface UsageDay {
   date: string;
@@ -18,9 +19,9 @@ function formatChartCost(cost: number) {
 }
 
 const metrics = [
-  { key: "runs", label: "Runs", format: (n: number) => n.toLocaleString("en") },
-  { key: "tokens", label: "Tokens", format: formatTokens },
-  { key: "cost", label: "Spend", format: formatChartCost },
+  { key: "runs", label: "Runs", format: (n: number) => n.toLocaleString("en"), empty: "No runs in this period" },
+  { key: "tokens", label: "Tokens", format: formatTokens, empty: "No token usage in this period" },
+  { key: "cost", label: "Spend", format: formatChartCost, empty: "No spend in this period" },
 ] as const;
 
 const PLOT_WIDTH = 720;
@@ -35,7 +36,7 @@ function axisStep(peak: number, money: boolean) {
   return money ? step : Math.max(1, Math.ceil(step));
 }
 
-export function UsageActivity({ daily, hasRuns }: { daily: UsageDay[]; hasRuns: boolean }) {
+export function UsageActivity({ daily, hasRuns, pending }: { daily: UsageDay[]; hasRuns: boolean; pending: boolean }) {
   const [metricKey, setMetric] = useState<(typeof metrics)[number]["key"]>("runs");
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -64,10 +65,10 @@ export function UsageActivity({ daily, hasRuns }: { daily: UsageDay[]; hasRuns: 
   }
 
   return (
-    <section className="activity-panel" data-metric={metricKey} aria-labelledby="activity-title">
+    <section className="activity-panel" data-metric={metricKey} aria-labelledby="activity-title" aria-busy={pending}>
       <header className="activity-head">
         <h2 id="activity-title">Daily activity</h2>
-        <div className="activity-switch" role="group" aria-label="Chart metric">
+        {hasRuns && <div className="activity-switch" role="group" aria-label="Chart metric">
           {metrics.map(({ key, label }) => (
             <button type="button" key={key} aria-pressed={metricKey === key} onClick={() => {
               setMetric(key);
@@ -75,10 +76,10 @@ export function UsageActivity({ daily, hasRuns }: { daily: UsageDay[]; hasRuns: 
               setHovered(null);
             }}>{label}</button>
           ))}
-        </div>
+        </div>}
       </header>
 
-      <div className="activity-display">
+      {peak > 0 ? <div className="activity-display">
         <div className="activity-readout">
           <span><time dateTime={inspected.date}>{inspected.label}</time> · UTC</span>
           <strong><span className="activity-swatch" aria-hidden="true" />{metric.format(inspected[metricKey])}</strong>
@@ -92,9 +93,7 @@ export function UsageActivity({ daily, hasRuns }: { daily: UsageDay[]; hasRuns: 
             role="group" aria-label={"Daily " + metric.label.toLowerCase() + " chart"} onPointerLeave={() => setHovered(null)}>
             <svg className="activity-svg" viewBox={"0 0 " + PLOT_WIDTH + " " + PLOT_HEIGHT} preserveAspectRatio="none" aria-hidden="true">
               {ticks.map(({ y }) => <path key={y} className="activity-gridline" d={"M0 " + y + "H" + PLOT_WIDTH} />)}
-              {hasRuns && (
-                <path className="activity-guide" d={"M" + center(inspectedIndex) + " 0V" + PLOT_HEIGHT} />
-              )}
+              <path className="activity-guide" d={"M" + center(inspectedIndex) + " 0V" + PLOT_HEIGHT} />
               {daily.map((day, index) => {
                 const height = day[metricKey] / (step * 4) * (PLOT_HEIGHT - 1);
                 return height > 0 && (
@@ -117,31 +116,24 @@ export function UsageActivity({ daily, hasRuns }: { daily: UsageDay[]; hasRuns: 
                   onKeyDown={(event) => inspectWithKeyboard(event, index)} />
               );
             })}
-            {!hasRuns && (
-              <div className="activity-empty">
-                <div>
-                  <svg viewBox="0 0 44 32" width="44" height="32" fill="none" aria-hidden="true">
-                    <path d="M5 5v22h34M11 19h6m5-6h6m5-6h6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                    <path d="M13 19v8m12-14v14m12-20v20" stroke="currentColor" strokeDasharray="1 3" strokeWidth="1.4" />
-                  </svg>
-                  <strong>No runs in this period</strong>
-                  <Link href="/runs#task-input">Start a run</Link>
-                </div>
-              </div>
-            )}
           </div>
           <div className="activity-dates" aria-hidden="true">
             <span>{daily[0].label}</span><span>{daily[Math.floor(daily.length / 2)].label}</span><span>{daily.at(-1)?.label}</span>
           </div>
         </div>
-      </div>
+      </div> : (
+        <div className="activity-empty">
+          <p>{!hasRuns ? "No runs in this period" : metric.empty}</p>
+          {!hasRuns && <Link href="/runs#task-input" className="link">Start a run <IconArrowRight width={14} height={14} /></Link>}
+        </div>
+      )}
 
-      <details className="activity-data">
+      <details className="activity-data" hidden={!hasRuns}>
         <summary>View daily data</summary>
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable daily usage data">
           <table className="table" aria-label="Daily run counts and usage">
             <thead><tr><th>Date (UTC)</th><th className="numeric">Runs</th><th className="numeric">Tokens</th><th className="numeric">Cost</th></tr></thead>
-            <tbody>{[...daily].reverse().map((day) => (
+            <tbody>{hasRuns && [...daily].reverse().map((day) => (
               <tr key={day.date}>
                 <th scope="row"><time dateTime={day.date}>{day.label}</time></th>
                 <td className="mono numeric">{day.runs.toLocaleString("en")}</td>
