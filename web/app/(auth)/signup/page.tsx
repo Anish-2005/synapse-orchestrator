@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { exchangeFirebaseToken, firebaseErrorMessage, setWsToken, submitCredentials } from "@/lib/client";
+import { exchangeFirebaseToken, firebaseErrorMessage, submitCredentials } from "@/lib/client";
 import { firebaseEnabled, getFirebaseAuth, googleProvider } from "@/lib/firebase";
 import { IconEye, IconEyeOff } from "@/components/icons";
 
@@ -23,18 +23,16 @@ export default function SignupPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const complete = (token: string) => {
-    setWsToken(token);
+  const complete = () => {
     router.push("/runs");
     router.refresh();
   };
 
   const firebaseSignup = async (idToken: string) => {
     const invite = inviteCode.trim();
-    const token = await exchangeFirebaseToken(idToken, invite
+    await exchangeFirebaseToken(idToken, invite
       ? { invite_code: invite }
       : { org_name: orgName.trim() || `${name.trim() || email.split("@")[0]}'s Org` });
-    complete(token.access_token);
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -48,11 +46,13 @@ export default function SignupPage() {
       } else {
         const code = inviteCode.trim();
         const credentials = { email: email.trim(), password, name: name.trim() };
-        const token = code
-          ? await submitCredentials("signup/invite", { ...credentials, code })
-          : await submitCredentials("signup", { ...credentials, org_name: orgName.trim() });
-        complete(token.access_token);
+        if (code) {
+          await submitCredentials("signup/invite", { ...credentials, code });
+        } else {
+          await submitCredentials("signup", { ...credentials, org_name: orgName.trim() });
+        }
       }
+      complete();
     } catch (err) {
       setError(firebaseErrorMessage(err));
     } finally {
@@ -66,6 +66,7 @@ export default function SignupPage() {
     try {
       const cred = await signInWithPopup(getFirebaseAuth(), googleProvider);
       await firebaseSignup(await cred.user.getIdToken());
+      complete();
     } catch (err) {
       setError(firebaseErrorMessage(err));
     } finally {

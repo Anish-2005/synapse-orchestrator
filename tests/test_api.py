@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 
 from api.database import Base, get_db, init_db, reset_engine, reset_sessionmaker
 from api.main import app
@@ -174,9 +175,15 @@ def test_websocket_stream_delivers_live_events(client):
 
     r = client.post("/api/v1/runs", json={"task": "Should we expand into the EU market?", "max_iterations": 3}, headers=h)
     run_id = r.json()["run_id"]
+    stream = f"/api/v1/runs/{run_id}/stream"
+    cookie_headers = {"cookie": f"synapse_token={token}"}
+
+    with pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect(stream, headers={**cookie_headers, "origin": "https://other.example"}):
+            pass
 
     received = []
-    with client.websocket_connect(f"/api/v1/runs/{run_id}/stream?token={token}") as ws:
+    with client.websocket_connect(stream, headers={**cookie_headers, "origin": get_settings().frontend_url}) as ws:
         for _ in range(200):
             try:
                 msg = json.loads(ws.receive_text())

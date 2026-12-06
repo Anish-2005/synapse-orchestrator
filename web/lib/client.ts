@@ -1,34 +1,14 @@
 "use client";
 
-import { API_URL, WS_TOKEN_KEY, WS_URL } from "./constants";
+import { WS_URL } from "./constants";
 import { extractDetailMessage } from "./errors";
-import type { TokenOut } from "./types";
+import type { UserOut } from "./types";
 
 export { extractDetailMessage };
 
-export function getWsToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return sessionStorage.getItem(WS_TOKEN_KEY);
-}
-
-export function setWsToken(token: string): void {
-  if (typeof window === "undefined") return;
-  sessionStorage.setItem(WS_TOKEN_KEY, token);
-}
-
-export function clearWsToken(): void {
-  if (typeof window === "undefined") return;
-  sessionStorage.removeItem(WS_TOKEN_KEY);
-}
-
 export function wsUrl(runId: string): string {
-  const token = getWsToken() ?? "";
   const origin = WS_URL || window.location.origin.replace(/^http/, "ws");
-  return `${origin}/api/v1/runs/${runId}/stream?token=${encodeURIComponent(token)}`;
-}
-
-export function apiBase(): string {
-  return API_URL;
+  return `${origin}/api/v1/runs/${encodeURIComponent(runId)}/stream`;
 }
 
 export class ClientError extends Error {
@@ -43,15 +23,15 @@ export class ClientError extends Error {
 export async function exchangeFirebaseToken(
   idToken: string,
   extra?: { org_name?: string; invite_code?: string }
-): Promise<TokenOut> {
+): Promise<{ user: UserOut }> {
   return submitCredentials("firebase", { id_token: idToken, ...extra });
 }
 
 export function submitCredentials(
   action: "login" | "signup" | "signup/invite" | "firebase",
   credentials: Record<string, string>
-): Promise<TokenOut> {
-  return clientFetch<TokenOut>(`/api/auth/${action}`, {
+): Promise<{ user: UserOut }> {
+  return clientFetch<{ user: UserOut }>(`/api/auth/${action}`, {
     method: "POST",
     body: JSON.stringify(credentials),
   });

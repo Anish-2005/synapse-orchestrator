@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { firebaseEnabled, getFirebaseAuth, googleProvider } from "@/lib/firebase";
-import { exchangeFirebaseToken, firebaseErrorMessage, setWsToken, submitCredentials } from "@/lib/client";
+import { exchangeFirebaseToken, firebaseErrorMessage, submitCredentials } from "@/lib/client";
 import { IconEye, IconEyeOff } from "@/components/icons";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -20,8 +20,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const complete = (token: string) => {
-    setWsToken(token);
+  const complete = () => {
     router.push("/runs");
     router.refresh();
   };
@@ -33,12 +32,11 @@ export default function LoginPage() {
     try {
       if (firebaseEnabled) {
         const cred = await signInWithEmailAndPassword(getFirebaseAuth(), email.trim(), password);
-        const token = await exchangeFirebaseToken(await cred.user.getIdToken());
-        complete(token.access_token);
+        await exchangeFirebaseToken(await cred.user.getIdToken());
       } else {
-        const token = await submitCredentials("login", { email: email.trim(), password });
-        complete(token.access_token);
+        await submitCredentials("login", { email: email.trim(), password });
       }
+      complete();
     } catch (err) {
       setError(firebaseErrorMessage(err));
     } finally {
@@ -51,8 +49,8 @@ export default function LoginPage() {
     setBusy(true);
     try {
       const cred = await signInWithPopup(getFirebaseAuth(), googleProvider);
-      const token = await exchangeFirebaseToken(await cred.user.getIdToken());
-      complete(token.access_token);
+      await exchangeFirebaseToken(await cred.user.getIdToken());
+      complete();
     } catch (err) {
       setError(firebaseErrorMessage(err));
     } finally {

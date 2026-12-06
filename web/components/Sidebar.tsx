@@ -5,7 +5,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
-import { clearWsToken } from "@/lib/client";
 import type { UserOut } from "@/lib/types";
 import { CommandPalette } from "./CommandPalette";
 import { ThemeToggle } from "./ThemeToggle";
@@ -40,7 +39,6 @@ export function Sidebar({ user }: { user: UserOut }) {
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } finally {
-      clearWsToken();
       router.push("/login");
       router.refresh();
     }

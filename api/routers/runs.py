@@ -3,15 +3,17 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from contextlib import suppress
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, WebSocket, WebSocketDisconnect, status
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
-from ..database import SessionLocal, get_db
+from ..database import get_db
 from ..deps import Principal, authenticate_token, enforce_rate_limit, get_principal
 from ..dispatcher import dispatch_run
-from ..events import get_events_after
+from ..events import get_events_after, load_run
 from ..models import Run
 from ..repo import event_repo, iteration_repo, org_repo, run_repo
 from ..schemas import (
@@ -23,6 +25,7 @@ from ..schemas import (
     RunListOut,
     RunOut,
 )
+from ..settings import get_settings
 from ..timeutil import utcnow
 
 log = logging.getLogger("synapse.runs")
@@ -187,12 +190,10 @@ def list_events(
 # ---------------------------------------------------------------------------
 @router.websocket("/{run_id}/stream")
 async def run_stream(websocket: WebSocket, run_id: str, token: str = Query(default="")):
+    if not token and websocket.headers.get("origin") == get_settings().frontend_url:
+        token = websocket.cookies.get("synapse_token", "")
     principal = authenticate_token(token)
-    db = SessionLocal()
-    try:
-        run = run_repo.get(db, run_id)
-    finally:
-        db.close()
+    run = await run_in_threadpool(load_run, run_id) if principal else None
 
     if principal is None or run is None or run.org_id != principal.org_id:
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
@@ -202,52 +203,53 @@ async def run_stream(websocket: WebSocket, run_id: str, token: str = Query(defau
 
     last_id = 0
     pubsub = await _redis_pubsub(run_id)
+    disconnected = asyncio.create_task(_wait_for_disconnect(websocket))
 
     try:
-        while True:
-            # fast path: redis pub/sub (with a short timeout so we also poll)
-            if pubsub is not None:
-                try:
-                    msg = await asyncio.wait_for(pubsub.get_message(ignore_subscribe_messages=True), timeout=0.3)
-                except asyncio.TimeoutError:
-                    msg = None
-                if msg and msg.get("type") == "message":
-                    import json as _json
-
-                    data = _json.loads(msg["data"])
-                    if data.get("id", 0) > last_id:
-                        await websocket.send_json(data)
-                        last_id = data["id"]
-
-            # durable path: poll the DB for anything missed
-            events = get_events_after(run_id, last_id)
-            db2 = SessionLocal()
-            try:
-                current = run_repo.get(db2, run_id)
-                run_status = current.status if current else "unknown"
-            finally:
-                db2.close()
-
+        while not disconnected.done():
+            # Redis wakes the loop. Only the database can advance the replay cursor.
+            current = await run_in_threadpool(load_run, run_id)
+            events = await run_in_threadpool(get_events_after, run_id, last_id)
             for event in events:
                 await websocket.send_json(event)
                 last_id = event["id"]
+                if event["type"] == "run.stream_end":
+                    await websocket.close()
+                    return
 
-            if run_status in TERMINAL_RUN_STATUSES:
-                # status is terminal and all stored events have been delivered
-                await asyncio.sleep(0.2)
-                more = get_events_after(run_id, last_id)
-                if not more:
-                    break
+            if len(events) == 200:
+                continue
+            if current is None or current.status in TERMINAL_RUN_STATUSES:
+                # Allow a final event to arrive after the worker commits the status.
+                await asyncio.sleep(POLL_INTERVAL)
+                if not await run_in_threadpool(get_events_after, run_id, last_id, 1):
+                    await websocket.close()
+                    return
+                continue
+
+            if pubsub is not None:
+                try:
+                    await pubsub.get_message(ignore_subscribe_messages=True, timeout=POLL_INTERVAL)
+                except Exception:  # Redis can restart while the stream is open.
+                    with suppress(Exception):
+                        await pubsub.aclose()
+                    pubsub = None
             else:
                 await asyncio.sleep(POLL_INTERVAL)
     except WebSocketDisconnect:
         pass
     finally:
+        disconnected.cancel()
+        with suppress(asyncio.CancelledError):
+            await disconnected
         if pubsub is not None:
-            try:
-                await pubsub.unsubscribe()
-            except Exception:  # noqa: BLE001
-                pass
+            with suppress(Exception):
+                await pubsub.aclose()
+
+
+async def _wait_for_disconnect(websocket: WebSocket) -> None:
+    while (await websocket.receive())["type"] != "websocket.disconnect":
+        pass
 
 
 async def _redis_pubsub(run_id: str):
@@ -256,9 +258,11 @@ async def _redis_pubsub(run_id: str):
     client = get_async_client()
     if client is None:
         return None
+    pubsub = client.pubsub()
     try:
-        pubsub = client.pubsub()
         await pubsub.subscribe(channel_for(run_id))
         return pubsub
     except Exception:  # noqa: BLE001
+        with suppress(Exception):
+            await pubsub.aclose()
         return None

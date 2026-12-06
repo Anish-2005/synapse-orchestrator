@@ -47,6 +47,7 @@ class UserOut(BaseModel):
 
 class TokenOut(BaseModel):
     access_token: str
+    expires_in: int
     token_type: str = "bearer"
     user: UserOut
 

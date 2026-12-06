@@ -23,7 +23,10 @@ router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
 def _token_for(user) -> TokenOut:
     token = create_access_token(user.id, user.org_id, user.role, user.email)
-    return TokenOut(access_token=token, user=UserOut.model_validate(user))
+    return TokenOut(
+        access_token=token, expires_in=get_settings().access_token_expire_minutes * 60,
+        user=UserOut.model_validate(user),
+    )
 
 
 @router.post("/signup", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
@@ -110,6 +113,8 @@ def firebase_login(req: FirebaseAuthRequest, db: Session = Depends(get_db)):
     name = claims.get("name") or email.split("@")[0]
 
     user = user_repo.get_user_by_email(db, email)
+    if user is not None and user.password_hash != "!":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This account uses Synapse password sign-in")
     if user is None:
         if req.invite_code:
             invite = invite_repo.get_by_code(db, req.invite_code)

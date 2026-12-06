@@ -6,12 +6,6 @@ export interface UserOut {
   created_at: string;
 }
 
-export interface TokenOut {
-  access_token: string;
-  token_type: string;
-  user: UserOut;
-}
-
 export interface RunOut {
   id: string;
   task: string;

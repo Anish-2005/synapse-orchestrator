@@ -48,18 +48,16 @@ export function useRunStream(runId: string | undefined): RunStreamState {
         );
         if (disposed) return;
         if (freshEvents.length > 0) {
-          setEvents((prev) => {
-            const fresh = freshEvents.filter((e) => !seen.current.has(e.id));
-            for (const e of fresh) {
-              seen.current.add(e.id);
-              if (e.id > maxEventId.current) maxEventId.current = e.id;
-              if (e.type === "run.stream_end") {
-                endedRef.current = true;
-                setEnded(true);
-              }
+          const fresh = freshEvents.filter((event) => !seen.current.has(event.id));
+          for (const event of fresh) {
+            seen.current.add(event.id);
+            maxEventId.current = Math.max(maxEventId.current, event.id);
+            if (event.type === "run.stream_end") {
+              endedRef.current = true;
+              setEnded(true);
             }
-            return [...prev, ...fresh];
-          });
+          }
+          if (fresh.length > 0) setEvents((prev) => [...prev, ...fresh]);
         }
       } catch {
         /* backend unreachable; reconnection loop will retry */
@@ -89,10 +87,10 @@ export function useRunStream(runId: string | undefined): RunStreamState {
         retryAttempt.current = 0;
       };
 
-      ws.onmessage = async (msg: MessageEvent) => {
+      ws.onmessage = (msg: MessageEvent) => {
+        if (disposed || typeof msg.data !== "string") return;
         try {
-          const text = typeof msg.data === "string" ? msg.data : await msg.data.text();
-          const event = JSON.parse(text) as SynapseEvent;
+          const event = JSON.parse(msg.data) as SynapseEvent;
           if (seen.current.has(event.id)) return;
           seen.current.add(event.id);
           if (event.id > maxEventId.current) maxEventId.current = event.id;
@@ -108,12 +106,14 @@ export function useRunStream(runId: string | undefined): RunStreamState {
         }
       };
 
-      ws.onclose = () => {
+      ws.onclose = (event) => {
+        if (disposed) return;
         setConnected(false);
-        if (!disposed && !endedRef.current) {
-          scheduleReconnect();
-        } else {
+        if (endedRef.current || event.code === 1000) {
+          endedRef.current = true;
           setEnded(true);
+        } else {
+          scheduleReconnect();
         }
       };
 

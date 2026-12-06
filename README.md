@@ -53,7 +53,9 @@ new sign-up join an existing team.
 
 - REST calls: browser → Next.js middleware (httpOnly cookie → `Authorization`
   header) → rewrite → API.
-- WebSocket: browser → API directly, authenticated with the JWT query param.
+- WebSocket: the browser uses the same HTTP-only session cookie. The API checks
+  the browser's origin against `FRONTEND_URL`. Non-browser clients can send a
+  bearer token using the `token` query parameter.
 - The API's own password login/signup endpoints remain available for CLI / CI
   usage.
 
