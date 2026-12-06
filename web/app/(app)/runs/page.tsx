@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
-import { MetricCard } from "@/components/MetricCard";
 import { NewRunForm } from "@/components/NewRunForm";
 import { RunList } from "@/components/RunList";
-import { formatCost } from "@/components/StatusBadge";
-import { IconActivity, IconCheckCircle, IconClock, IconCoins } from "@/components/icons";
+import { IconArrowRight } from "@/components/icons";
 import { fetchRuns, fetchUsage } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
@@ -24,27 +23,32 @@ export default async function RunsPage({
     fetchRuns(status, search, page),
     fetchUsage(30).catch(() => null),
   ]);
-  const active = usage?.per_status.reduce((count, item) =>
-    count + (item.status === "running" || item.status === "queued" ? item.runs : 0), 0);
+  const running = usage?.per_status.find((item) => item.status === "running")?.runs ?? 0;
+  const queued = usage?.per_status.find((item) => item.status === "queued")?.runs ?? 0;
 
   return (
-    <div className="page">
+    <div className="page runs-page">
       <header className="page-head">
         <div>
           <h1 className="page-title">Runs</h1>
-          <p className="page-desc">Start an agent workflow and track it from planning through review.</p>
+          <p className="page-desc">Dispatch a task, follow the agents, and review the result.</p>
         </div>
+        <Link href="/usage" className="btn ghost">View usage <IconArrowRight width={16} height={16} /></Link>
       </header>
-
-      {usage && (
-        <section className="stat-grid" aria-label="Run activity over the last 30 days">
-          <MetricCard label="Total runs" value={usage.total_runs.toLocaleString()} detail="Last 30 days" icon={<IconActivity width={16} height={16} />} />
-          <MetricCard label="Active runs" value={active} detail="Queued or running" icon={<IconClock width={16} height={16} />} />
-          <MetricCard label="Accepted" value={usage.runs_passed.toLocaleString()} detail="Passed review" icon={<IconCheckCircle width={16} height={16} />} />
-          <MetricCard label="Estimated cost" value={formatCost(usage.total_cost)} detail="USD · last 30 days" icon={<IconCoins width={16} height={16} />} />
-        </section>
-      )}
-      <NewRunForm />
+      <div className="dispatch-stack">
+        <NewRunForm />
+        {usage && (
+          <section className="run-strip" aria-label="Run activity, last 30 days">
+            <p className="run-strip-title">Last 30 days</p>
+            <dl>
+              <div><dt>Running</dt><dd>{running.toLocaleString("en")}</dd></div>
+              <div><dt>Queued</dt><dd>{queued.toLocaleString("en")}</dd></div>
+              <div><dt>Accepted</dt><dd>{usage.runs_passed.toLocaleString("en")}</dd></div>
+              <div><dt>Total runs</dt><dd>{usage.total_runs.toLocaleString("en")}</dd></div>
+            </dl>
+          </section>
+        )}
+      </div>
       <RunList runs={data.runs} total={data.total} page={data.page} pageSize={data.page_size} status={status} search={search} />
     </div>
   );

@@ -31,12 +31,21 @@ function historyUrl(status: string, search: string, page = 1) {
 export function RunList({ runs, total, page, pageSize, status, search }: RunListProps) {
   const router = useRouter();
   const [searchInput, setSearchInput] = useState(search);
-  const [view, setView] = useState<"table" | "cards">("table");
+  const [viewChoice, setView] = useState<"table" | "cards" | null>(null);
+  const [narrow, setNarrow] = useState(false);
+  const view = viewChoice ?? (narrow ? "cards" : "table");
   const [refreshing, startTransition] = useTransition();
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const filtered = Boolean(search || status);
 
   useEffect(() => setSearchInput(search), [search]);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 720px)");
+    const update = () => setNarrow(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
 
   return (
     <section className="data-panel" aria-labelledby="history-title">

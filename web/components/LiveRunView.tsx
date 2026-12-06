@@ -157,8 +157,8 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
   };
 
   return (
-    <>
-      <div className="run-grid">
+    <div className="run-grid">
+      <div className="run-primary">
         <section className="card graph-card">
           <div className="card-head">
             <div>
@@ -169,11 +169,14 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
                 Workflow
               </h2>
             </div>
-            <div className="live-hint">
-              {isActive && (connected ? <span className="pulse-dot" /> : <span className="pulse-dot dim" />)}
-              <span className="muted" role="status">
-                {ended ? "Trace complete" : connected ? "Live" : reconnecting ? "Reconnecting…" : "Connecting…"}
-              </span>
+            <div className="graph-context">
+              {plan && <span className="graph-agent-count">{plan.agents.length} {plan.agents.length === 1 ? "agent" : "agents"}</span>}
+              <div className="live-hint">
+                {isActive && <span className={connected ? "pulse-dot" : "pulse-dot dim"} />}
+                <span className="muted" role="status">
+                  {ended ? "Trace complete" : connected ? "Live" : reconnecting ? "Reconnecting…" : "Connecting…"}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -240,7 +243,19 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
             </div>
           )}
         </section>
-
+        {run.final_report && (
+          <section className="card output-card">
+            <div className="card-head">
+              <h2 className="card-title">Final report</h2>
+              <CopyButton text={run.final_report} label="Copy" />
+            </div>
+            <div className="output-body">
+              <ReportContent text={run.final_report} />
+            </div>
+          </section>
+        )}
+      </div>
+      <aside className="run-inspector" aria-label="Run inspection">
         <section className="card event-card">
           <div className="card-head">
             <div>
@@ -286,7 +301,7 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
 
         </section>
 
-        <section className="card event-card wide">
+        <section className="card event-card">
           <div className="card-head">
             <div>
               <h2 className="card-title">
@@ -323,19 +338,7 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
             </ol>
           )}
         </section>
-      </div>
-
-      {run.final_report && (
-        <section className="card output-card">
-          <div className="card-head">
-            <h2 className="card-title">Final report</h2>
-            <CopyButton text={run.final_report} label="Copy" />
-          </div>
-          <div className="output-body">
-            <ReportContent text={run.final_report} />
-          </div>
-        </section>
-      )}
-    </>
+      </aside>
+    </div>
   );
 }

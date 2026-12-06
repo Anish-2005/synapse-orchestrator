@@ -27,7 +27,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
   ];
 
   return (
-    <div className="page">
+    <div className="page run-detail-page">
       <Link href="/runs" className="back-link"><IconArrowLeft width={15} height={15} /> All runs</Link>
       <header className="page-head run-head">
         <div>
@@ -43,7 +43,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           <ExportTraceButton id={run.id} />
         </div>
       </header>
-      <dl className="card run-meta" aria-label="Run metrics">
+      <dl className="run-meta" aria-label="Run metrics">
         {stats.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
       {run.error && <div className="error" role="alert">{run.error}</div>}
