@@ -1,13 +1,17 @@
 """Synapse API configuration."""
 from __future__ import annotations
 
-import os
 from functools import lru_cache
+from urllib.parse import urlsplit
+
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env", env_file_encoding="utf-8", extra="ignore", hide_input_in_errors=True
+    )
 
     # --- providers ------------------------------------------------------
     groq_api_key: str = ""
@@ -37,6 +41,26 @@ class Settings(BaseSettings):
     max_task_length: int = 20000
     max_iterations_default: int = 3
     max_iterations_limit: int = 10
+
+    @model_validator(mode="after")
+    def validate_deployment(self) -> Settings:
+        if not self.is_production:
+            return self
+        if len(self.jwt_secret) < 32 or self.jwt_secret in {
+            "dev-secret-change-me-in-production",
+            "change-me-to-a-long-random-string",
+            "synapse-local-docker-only-change-before-deploying",
+            "synapse-local-dev-only-change-before-deploying",
+        }:
+            raise ValueError("Production requires a unique JWT_SECRET of at least 32 characters")
+        if self.database_url.split(":", 1)[0].split("+", 1)[0] != "postgresql":
+            raise ValueError("Production requires a PostgreSQL DATABASE_URL")
+        if self.dispatch_mode != "celery" or not self.broker_url or not self.redis_url:
+            raise ValueError("Production requires Redis and Celery dispatch")
+        origin = urlsplit(self.frontend_url)
+        if origin.scheme != "https" or not origin.hostname or origin.path or origin.query or origin.fragment:
+            raise ValueError("Production requires an HTTPS FRONTEND_URL origin")
+        return self
 
     @property
     def broker_url(self) -> str:

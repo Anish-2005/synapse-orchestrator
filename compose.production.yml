@@ -1,0 +1,36 @@
+services:
+  api:
+    environment:
+      ENVIRONMENT: production
+      FRONTEND_URL: https://${SYNAPSE_DOMAIN:?Set SYNAPSE_DOMAIN to your public hostname}
+      JWT_SECRET: ${JWT_SECRET:?Set a random JWT_SECRET}
+      DATABASE_URL: postgresql://synapse:${POSTGRES_PASSWORD:?Set a URL-safe POSTGRES_PASSWORD}@db:5432/synapse
+
+  worker:
+    environment:
+      ENVIRONMENT: production
+      FRONTEND_URL: https://${SYNAPSE_DOMAIN:?Set SYNAPSE_DOMAIN to your public hostname}
+      JWT_SECRET: ${JWT_SECRET:?Set a random JWT_SECRET}
+      DATABASE_URL: postgresql://synapse:${POSTGRES_PASSWORD:?Set a URL-safe POSTGRES_PASSWORD}@db:5432/synapse
+
+  web:
+    build:
+      args:
+        NEXT_PUBLIC_API_URL: ""
+
+  gateway:
+    image: caddy:2-alpine
+    environment:
+      SYNAPSE_DOMAIN: ${SYNAPSE_DOMAIN:?Set SYNAPSE_DOMAIN to your public hostname}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    depends_on:
+      - web
+    restart: unless-stopped
+
+volumes:
+  caddydata:

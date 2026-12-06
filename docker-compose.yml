@@ -1,12 +1,25 @@
+x-backend-environment: &backend-environment
+  DATABASE_URL: postgresql://synapse:${POSTGRES_PASSWORD:-synapse}@db:5432/synapse
+  REDIS_URL: redis://redis:6379/0
+  CELERY_BROKER_URL: redis://redis:6379/1
+  JOB_DISPATCH: celery
+  FRONTEND_URL: ${SYNAPSE_WEB_ORIGIN:-http://localhost:3000}
+  JWT_SECRET: ${JWT_SECRET:-synapse-local-docker-only-change-before-deploying}
+  ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-1440}
+  GROQ_API_KEY: ${GROQ_API_KEY:-}
+  GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+  FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+
 services:
   db:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: synapse
-      POSTGRES_PASSWORD: synapse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-synapse}
       POSTGRES_DB: synapse
     volumes:
       - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U synapse"]
       interval: 5s
@@ -15,6 +28,10 @@ services:
 
   redis:
     image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -25,23 +42,15 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.api
-    environment:
-      DATABASE_URL: postgresql://synapse:synapse@db:5432/synapse
-      REDIS_URL: redis://redis:6379/0
-      CELERY_BROKER_URL: redis://redis:6379/1
-      JOB_DISPATCH: celery
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
-      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-string}
-      GROQ_API_KEY: ${GROQ_API_KEY:-}
-      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
-      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+    environment: *backend-environment
+    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
     ports:
-      - "8000:8000"
+      - "127.0.0.1:${SYNAPSE_API_PORT:-8000}:8000"
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=2).close()"]
       interval: 5s
@@ -52,16 +61,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.api
-    command: celery -A api.workers.celery_app.celery_app worker --loglevel=info
-    environment:
-      DATABASE_URL: postgresql://synapse:synapse@db:5432/synapse
-      REDIS_URL: redis://redis:6379/0
-      CELERY_BROKER_URL: redis://redis:6379/1
-      JOB_DISPATCH: celery
-      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-string}
-      GROQ_API_KEY: ${GROQ_API_KEY:-}
-      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
-      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+    command: ["celery", "-A", "api.workers.celery_app:celery_app", "worker", "--loglevel=info", "--concurrency=2"]
+    environment: *backend-environment
+    restart: unless-stopped
     depends_on:
       api:
         condition: service_healthy
@@ -73,14 +75,20 @@ services:
       args:
         # Baked into the client bundle at build time; must be reachable by the browser.
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        NEXT_PUBLIC_FIREBASE_API_KEY: ${NEXT_PUBLIC_FIREBASE_API_KEY:-}
+        NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:-}
+        NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+        NEXT_PUBLIC_FIREBASE_APP_ID: ${NEXT_PUBLIC_FIREBASE_APP_ID:-}
     environment:
       # Server-to-server base: docker network DNS, read at runtime by route handlers.
       INTERNAL_API_URL: http://api:8000
+    restart: unless-stopped
     depends_on:
       api:
         condition: service_healthy
     ports:
-      - "3000:3000"
+      - "127.0.0.1:${SYNAPSE_WEB_PORT:-3000}:3000"
 
 volumes:
   pgdata:
+  redisdata:

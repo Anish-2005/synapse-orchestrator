@@ -74,11 +74,32 @@ recovering missed messages by polling — two delivery channels, one source of t
 - **Enterprise Multi-Tenancy**: Org isolation, rate limiting (Redis/in-process fallback), API keys, and invite codes.
 - **WCAG 2.2 AA Accessibility**: Full keyboard navigation, screen-reader labels, compliant color contrast, and instant feedback states.
 
-## Deployment
+## Docker verification
 
-`docker-compose.yml` runs the API, Celery worker, Postgres 16, Redis 7, and the
-built Next.js frontend:
+`docker compose --env-file .env.example up --build -d --wait` runs Next.js,
+FastAPI, Celery, PostgreSQL, and Redis. Open [the dashboard](http://localhost:3000/signup)
+and submit a run. Check [API readiness](http://localhost:8000/ready) and use
+`docker compose logs -f api worker web` to follow execution. Stop the stack
+with `docker compose down`.
 
-```bash
-docker compose up --build -d
-```
+## Public deployment
+
+Deploy to a Docker host with ports 80 and 443 open. Point the intended hostname
+at that host. Caddy serves HTTPS and forwards WebSockets on the same hostname.
+The application, database, and queue have no public service ports of their own.
+
+1. Copy `.env.production.example` to `.env.production`.
+2. Set `SYNAPSE_DOMAIN` to the hostname. Generate a separate random value for
+   each of `JWT_SECRET` and `POSTGRES_PASSWORD` using `openssl rand -hex 32`.
+3. Set `GROQ_API_KEY` if the workspace should use the live model. An empty key
+   selects the mock model. Configure Firebase only if the workspace needs it.
+4. Start the services and check their status.
+
+   ```bash
+   docker compose --env-file .env.production -f docker-compose.yml -f compose.production.yml up --build -d --wait
+   docker compose --env-file .env.production -f docker-compose.yml -f compose.production.yml ps
+   ```
+
+5. Open `https://<hostname>/ready`, then create a test workspace at
+   `https://<hostname>/signup`. Submit a run and verify its trace, usage, and
+   JSON export. Back up PostgreSQL and load-test before onboarding users.

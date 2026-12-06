@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Response, status
+from sqlalchemy import text
 
 from ..broker import redis_available
 from ..database import SessionLocal
@@ -22,14 +23,11 @@ def readiness(response: Response):
 
     # Database connectivity check
     try:
-        db = SessionLocal()
-        try:
-            db.execute(__import__("sqlalchemy").text("SELECT 1"))
+        with SessionLocal() as db:
+            db.execute(text("SELECT 1"))
             checks["db"] = "ok"
-        finally:
-            db.close()
-    except Exception as exc:  # noqa: BLE001
-        checks["db"] = f"error: {exc}"
+    except Exception:  # noqa: BLE001
+        checks["db"] = "error: unavailable"
         ok = False
 
     # Redis (only required when configured)
@@ -38,8 +36,8 @@ def readiness(response: Response):
             checks["redis"] = "ok" if redis_available() else "error: unreachable"
             if checks["redis"] != "ok":
                 ok = False
-        except Exception as exc:  # noqa: BLE001
-            checks["redis"] = f"error: {exc}"
+        except Exception:  # noqa: BLE001
+            checks["redis"] = "error: unavailable"
             ok = False
 
     if not ok:

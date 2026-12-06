@@ -23,7 +23,8 @@ export function clearWsToken(): void {
 
 export function wsUrl(runId: string): string {
   const token = getWsToken() ?? "";
-  return `${WS_URL}/api/v1/runs/${runId}/stream?token=${encodeURIComponent(token)}`;
+  const origin = WS_URL || window.location.origin.replace(/^http/, "ws");
+  return `${origin}/api/v1/runs/${runId}/stream?token=${encodeURIComponent(token)}`;
 }
 
 export function apiBase(): string {

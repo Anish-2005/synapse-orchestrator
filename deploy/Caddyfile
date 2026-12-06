@@ -1,0 +1,20 @@
+{$SYNAPSE_DOMAIN} {
+	encode zstd gzip
+
+	@stream {
+		path /api/v1/runs/*/stream
+		header Upgrade websocket
+	}
+	handle @stream {
+		reverse_proxy api:8000
+	}
+
+	@probes path /health /ready
+	handle @probes {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}
