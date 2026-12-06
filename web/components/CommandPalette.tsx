@@ -1,352 +1,133 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
-import { IconBolt, IconBuilding, IconChart, IconPlus, IconX } from "./icons";
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { IconActivity, IconChart, IconLayers, IconPlus, IconSearch, IconSettings, IconX } from "./icons";
 
-interface CommandItem {
-  id: string;
-  title: string;
-  description: string;
-  icon: React.ReactNode;
-  action: () => void;
-  shortcut?: string;
-}
+const commands = [
+  { id: "new-run", label: "New run", description: "Open the run composer", href: "/runs#task-input", icon: IconPlus },
+  { id: "runs", label: "Runs", description: "Browse execution history", href: "/runs", icon: IconActivity },
+  { id: "usage", label: "Usage", description: "View tokens and estimated costs", href: "/usage", icon: IconChart },
+  { id: "settings", label: "Settings", description: "Manage the workspace", href: "/org", icon: IconSettings },
+  { id: "api-docs", label: "API documentation", description: "Open the local FastAPI reference", href: "http://127.0.0.1:8000/docs", icon: IconLayers },
+];
 
-export function CommandPalette() {
-  const [open, setOpen] = useState(false);
+export function CommandPalette({ canManage }: { canManage: boolean }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [index, setIndex] = useState(0);
+  const pathname = usePathname();
   const router = useRouter();
-
-  const commands: CommandItem[] = [
-    {
-      id: "new-run",
-      title: "New Run",
-      description: "Start a new run",
-      icon: <IconPlus width={16} height={16} />,
-      action: () => {
-        router.push("/runs");
-        setOpen(false);
-        setTimeout(() => {
-          const el = document.getElementById("task-input");
-          if (el) el.focus();
-        }, 100);
-      },
-      shortcut: "N",
-    },
-    {
-      id: "runs",
-      title: "Runs",
-      description: "View run history",
-      icon: <IconBolt width={16} height={16} />,
-      action: () => {
-        router.push("/runs");
-        setOpen(false);
-      },
-      shortcut: "G R",
-    },
-    {
-      id: "usage",
-      title: "Usage",
-      description: "View usage and costs",
-      icon: <IconChart width={16} height={16} />,
-      action: () => {
-        router.push("/usage");
-        setOpen(false);
-      },
-      shortcut: "G U",
-    },
-    {
-      id: "org",
-      title: "Settings",
-      description: "Manage workspace and API keys",
-      icon: <IconBuilding width={16} height={16} />,
-      action: () => {
-        router.push("/org");
-        setOpen(false);
-      },
-      shortcut: "G O",
-    },
-    {
-      id: "api-docs",
-      title: "API Documentation",
-      description: "FastAPI interactive documentation",
-      icon: <span style={{ fontSize: 13, fontWeight: 700 }}>API</span>,
-      action: () => {
-        window.open("http://127.0.0.1:8000/docs", "_blank");
-        setOpen(false);
-      },
-    },
-  ];
-
-  const filtered = commands.filter(
-    (c) =>
-      c.title.toLowerCase().includes(search.toLowerCase()) ||
-      c.description.toLowerCase().includes(search.toLowerCase())
+  const query = search.trim().toLowerCase();
+  const results = commands.filter(({ id, label, description }) =>
+    (canManage || id !== "settings")
+    && (process.env.NODE_ENV === "development" || id !== "api-docs")
+    && `${label} ${description}`.toLowerCase().includes(query)
   );
 
-  useEffect(() => {
-    setSelectedIndex(0);
-  }, [search]);
+  function show() {
+    if (dialog.current?.open) return;
+    setSearch("");
+    setIndex(0);
+    dialog.current?.showModal();
+    searchInput.current?.focus();
+  }
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setOpen((prev) => !prev);
-      }
-      if (e.key === "Escape" && open) {
-        setOpen(false);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open]);
-
-  const handleNav = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setSelectedIndex((i) => (i + 1) % (filtered.length || 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setSelectedIndex((i) => (i - 1 + (filtered.length || 1)) % (filtered.length || 1));
-    } else if (e.key === "Enter" && filtered[selectedIndex]) {
-      e.preventDefault();
-      filtered[selectedIndex].action();
+    function keydown(event: KeyboardEvent) {
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
+      event.preventDefault();
+      if (dialog.current?.open) dialog.current.close();
+      else show();
     }
-  };
+    window.addEventListener("keydown", keydown);
+    return () => window.removeEventListener("keydown", keydown);
+  }, []);
+
+  function select(command: (typeof commands)[number]) {
+    dialog.current?.close();
+    if (command.id === "new-run" && pathname === "/runs") {
+      document.getElementById("task-input")?.focus();
+    } else if (command.id === "api-docs") {
+      window.open(command.href, "_blank", "noopener,noreferrer");
+    } else {
+      router.push(command.href);
+    }
+  }
+
+  function navigate(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (!results.length) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      setIndex((current) => (current + direction + results.length) % results.length);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      select(results[index]);
+    }
+  }
 
   return (
     <>
       <button
         type="button"
-        className="btn ghost small"
-        onClick={() => setOpen(true)}
-        title="Open Command Palette (Ctrl+K)"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "0.5rem",
-          width: "100%",
-          padding: "0.45rem 0.75rem",
-          borderRadius: "var(--r-sm)",
-          background: "var(--surface-2)",
-          border: "1px solid var(--border)",
-          color: "var(--text-dim)",
-          fontSize: "0.8rem",
-          cursor: "pointer",
-          margin: "0.5rem 0 1rem 0",
-        }}
+        className="command-trigger"
+        onClick={show}
+        aria-haspopup="dialog"
+        aria-keyshortcuts="Control+K Meta+K"
       >
-        <span style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
-          <span>⌘</span>
-          <span>Quick search…</span>
-        </span>
-        <kbd
-          style={{
-            background: "var(--surface-3)",
-            padding: "0.15rem 0.35rem",
-            borderRadius: "var(--r-xs)",
-            fontSize: "0.7rem",
-            color: "var(--muted)",
-            border: "1px solid var(--border)",
-          }}
-        >
-          Ctrl+K
-        </kbd>
+        <IconSearch width={16} height={16} />
+        <span>Quick search</span>
+        <kbd>Ctrl K</kbd>
       </button>
-
-      <AnimatePresence>
-        {open && (
-          <div
-            style={{
-              position: "fixed",
-              inset: 0,
-              zIndex: 9999,
-              display: "flex",
-              alignItems: "flex-start",
-              justifyContent: "center",
-              paddingTop: "14vh",
-            }}
-          >
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setOpen(false)}
-              style={{
-                position: "fixed",
-                inset: 0,
-                background: "rgba(7, 8, 13, 0.75)",
-                backdropFilter: "blur(4px)",
-              }}
+      <dialog
+        ref={dialog}
+        className="command-dialog"
+        aria-label="Quick search"
+        onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}
+      >
+        <div className="command-panel">
+          <div className="command-search">
+            <IconSearch width={20} height={20} />
+            <input
+              ref={searchInput}
+              type="search"
+              placeholder="Search pages and actions"
+              aria-label="Search pages and actions"
+              role="combobox"
+              aria-controls="command-results"
+              aria-expanded="true"
+              aria-activedescendant={results[index] ? `command-${results[index].id}` : undefined}
+              value={search}
+              onChange={(event) => { setSearch(event.target.value); setIndex(0); }}
+              onKeyDown={navigate}
             />
-
-            {/* Modal Dialog */}
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Command Palette"
-              initial={{ opacity: 0, scale: 0.96, y: -10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: -10 }}
-              transition={{ duration: 0.18 }}
-              style={{
-                position: "relative",
-                width: "90%",
-                maxWidth: 540,
-                background: "var(--surface-1)",
-                border: "1px solid var(--border-strong)",
-                borderRadius: "var(--r-md)",
-                boxShadow: "var(--shadow-lg)",
-                overflow: "hidden",
-                zIndex: 10000,
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  padding: "0.75rem 1rem",
-                  borderBottom: "1px solid var(--border)",
-                  gap: "0.6rem",
-                }}
-              >
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  style={{ color: "var(--muted)", flexShrink: 0 }}
-                >
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
-                <input
-                  type="text"
-                  autoFocus
-                  placeholder="Type a command or jump to page…"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  onKeyDown={handleNav}
-                  style={{
-                    flex: 1,
-                    background: "transparent",
-                    border: "none",
-                    color: "var(--text)",
-                    fontSize: "0.95rem",
-                    outline: "none",
-                  }}
-                />
-                <button
-                  onClick={() => setOpen(false)}
-                  style={{
-                    background: "transparent",
-                    border: "none",
-                    color: "var(--muted)",
-                    cursor: "pointer",
-                    padding: "0.2rem",
-                  }}
-                  aria-label="Close command palette"
-                >
-                  <IconX width={16} height={16} />
-                </button>
-              </div>
-
-              <div style={{ maxHeight: 320, overflowY: "auto", padding: "0.4rem" }}>
-                {filtered.length === 0 ? (
-                  <div style={{ padding: "1.5rem", textAlign: "center", color: "var(--text-dim)", fontSize: "0.875rem" }}>
-                    No matching commands
-                  </div>
-                ) : (
-                  filtered.map((c, idx) => {
-                    const isSelected = idx === selectedIndex;
-                    return (
-                      <div
-                        key={c.id}
-                        onClick={c.action}
-                        onMouseEnter={() => setSelectedIndex(idx)}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          padding: "0.65rem 0.85rem",
-                          borderRadius: "var(--r-sm)",
-                          background: isSelected ? "var(--surface-hover)" : "transparent",
-                          cursor: "pointer",
-                          transition: "background var(--d-fast) var(--ease)",
-                        }}
-                      >
-                        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                          <span
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              width: 26,
-                              height: 26,
-                              borderRadius: "var(--r-xs)",
-                              background: isSelected ? "var(--indigo-soft)" : "var(--surface-2)",
-                              color: isSelected ? "var(--indigo)" : "var(--text-dim)",
-                            }}
-                          >
-                            {c.icon}
-                          </span>
-                          <div>
-                            <div style={{ fontSize: "0.875rem", fontWeight: 500, color: "var(--text)" }}>
-                              {c.title}
-                            </div>
-                            <div style={{ fontSize: "0.75rem", color: "var(--text-dim)" }}>
-                              {c.description}
-                            </div>
-                          </div>
-                        </div>
-
-                        {c.shortcut && (
-                          <span
-                            style={{
-                              fontSize: "0.72rem",
-                              color: "var(--muted)",
-                              background: "var(--surface-2)",
-                              padding: "0.15rem 0.4rem",
-                              borderRadius: "var(--r-xs)",
-                              border: "1px solid var(--border)",
-                            }}
-                          >
-                            {c.shortcut}
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-
-              <div
-                style={{
-                  padding: "0.5rem 1rem",
-                  background: "var(--surface-2)",
-                  borderTop: "1px solid var(--border)",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  fontSize: "0.72rem",
-                  color: "var(--muted)",
-                }}
-              >
-                <span>↑↓ Navigate</span>
-                <span>↵ Select</span>
-                <span>ESC Close</span>
-              </div>
-            </motion.div>
+            <button type="button" className="btn icon ghost" onClick={() => dialog.current?.close()} aria-label="Close search">
+              <IconX width={18} height={18} />
+            </button>
           </div>
-        )}
-      </AnimatePresence>
+          <div className="command-results" id="command-results" role="listbox" aria-label="Commands">
+            {results.length ? results.map((item, position) => (
+              <button
+                key={item.id}
+                id={`command-${item.id}`}
+                type="button"
+                role="option"
+                aria-selected={position === index}
+                className="command-item"
+                tabIndex={-1}
+                onMouseMove={() => setIndex(position)}
+                onClick={() => select(item)}
+              >
+                <span className="command-icon"><item.icon width={18} height={18} /></span>
+                <span><strong>{item.label}</strong><span>{item.description}</span></span>
+              </button>
+            )) : <p className="command-empty" role="status">No matching commands</p>}
+          </div>
+          <div className="command-footer"><span><kbd>↑</kbd> <kbd>↓</kbd> Navigate</span><span><kbd>Enter</kbd> Open</span><span><kbd>Esc</kbd> Close</span></div>
+        </div>
+      </dialog>
     </>
   );
 }

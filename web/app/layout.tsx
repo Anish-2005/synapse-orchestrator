@@ -1,15 +1,21 @@
 import type { Metadata, Viewport } from "next";
 
+import "@fontsource-variable/inter";
 import "./globals.css";
+import "./operations.css";
+import "./account.css";
 
 export const metadata: Metadata = {
-  title: "Synapse — Self-Architecting Agent Orchestration",
+  title: { default: "Synapse", template: "%s | Synapse" },
   description:
-    "The Meta-Planner designs a bespoke agent team per task; the Critic scores results and re-architects the team on failure. Enterprise orchestration with live graph streaming.",
+    "Plan, run, and review multi-agent workflows in Synapse.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f8fafc",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4f6f2" },
+    { media: "(prefers-color-scheme: dark)", color: "#111714" },
+  ],
   width: "device-width",
   initialScale: 1,
 };
@@ -22,7 +28,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{
             __html: `
               try {
-                var t = localStorage.getItem('synapse-theme') || 'light';
+                var saved = localStorage.getItem('synapse-theme');
+                var t = saved === 'dark' || saved === 'light' ? saved :
+                  (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
                 document.documentElement.setAttribute('data-theme', t);
               } catch (e) {}
             `,

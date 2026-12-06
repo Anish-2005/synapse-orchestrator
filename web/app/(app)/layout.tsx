@@ -6,8 +6,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const user = await requireSession();
   return (
     <div className="shell">
+      <a className="skip-link" href="#main-content">Skip to content</a>
       <Sidebar user={user} />
-      <main className="content">
+      <main id="main-content" className="content" tabIndex={-1}>
         <PageTransition>{children}</PageTransition>
       </main>
     </div>

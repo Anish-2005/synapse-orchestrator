@@ -15,6 +15,26 @@ function svg({ strokeWidth = 1.8, ...props }: IconProps): IconProps {
   };
 }
 
+export function IconSearch(p: IconProps) {
+  return <svg {...svg(p)}><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>;
+}
+
+export function IconSun(p: IconProps) {
+  return <svg {...svg(p)}><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5" /></svg>;
+}
+
+export function IconMoon(p: IconProps) {
+  return <svg {...svg(p)}><path d="M21 13.2a9 9 0 1 1-10.2-10.2 7 7 0 0 0 10.2 10.2Z" /></svg>;
+}
+
+export function IconChevronRight(p: IconProps) {
+  return <svg {...svg(p)}><path d="m9 6 6 6-6 6" /></svg>;
+}
+
+export function IconDownload(p: IconProps) {
+  return <svg {...svg(p)}><path d="M12 3v12m-4-4 4 4 4-4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" /></svg>;
+}
+
 export function IconBolt(p: IconProps) {
   return (
     <svg {...svg(p)}>

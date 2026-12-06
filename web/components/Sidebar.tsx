@@ -2,133 +2,137 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
 
 import type { UserOut } from "@/lib/types";
+import { Brand } from "./Brand";
 import { CommandPalette } from "./CommandPalette";
 import { ThemeToggle } from "./ThemeToggle";
-import { IconBolt, IconBuilding, IconChart, IconLogout, IconMenu, IconX } from "./icons";
-
-const SECTIONS = [
-  {
-    label: "Workspace",
-    links: [
-      { href: "/runs", label: "Runs", icon: <IconBolt className="nav-icon" /> },
-      { href: "/usage", label: "Usage", icon: <IconChart className="nav-icon" /> },
-    ],
-  },
-  {
-    label: "Admin",
-    links: [{ href: "/org", label: "Settings", icon: <IconBuilding className="nav-icon" /> }],
-  },
-];
+import { IconActivity, IconChart, IconChevronRight, IconLogout, IconMenu, IconSettings, IconX } from "./icons";
 
 export function Sidebar({ user }: { user: UserOut }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState(false);
+  const menu = useRef<HTMLButtonElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  const isAdmin = user.role === "admin";
+  const navigation = [
+    { href: "/runs", label: "Runs", icon: IconActivity },
+    { href: "/usage", label: "Usage", icon: IconChart },
+    ...(isAdmin ? [{ href: "/org", label: "Settings", icon: IconSettings }] : []),
+  ];
+  const active = navigation.find(({ href }) => pathname === href || pathname.startsWith(href + "/"));
+  const name = user.name.trim() || user.email;
+  const initials = name.split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
+
+  useEffect(() => setOpen(false), [pathname]);
 
   useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
-
-  const logout = async () => {
-    setLoggingOut(true);
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-    } finally {
-      router.push("/login");
-      router.refresh();
+    if (!open) return;
+    close.current?.focus();
+    function onEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      setOpen(false);
+      menu.current?.focus();
     }
-  };
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, [open]);
 
-  const initials = (user.name || user.email || "?").trim().slice(0, 2).toUpperCase();
+  async function logout() {
+    setLoggingOut(true);
+    setLogoutError(false);
+    try {
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      if (!response.ok) throw new Error("Sign-out failed");
+      router.replace("/login");
+      router.refresh();
+    } catch {
+      setLogoutError(true);
+      setLoggingOut(false);
+    }
+  }
 
   return (
     <>
       <header className="topbar">
-        <button className="menu-toggle" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}>
-          <IconMenu width={16} height={16} />
-        </button>
-        <Link href="/runs" className="topbar-brand" style={{ textDecoration: "none" }}>
-          <span className="brand-dot" />
-          <span className="brand-name">Synapse</span>
-        </Link>
-        <div style={{ marginLeft: "auto" }}>
+        <div className="topbar-inner">
+          <button
+            ref={menu}
+            type="button"
+            className="btn icon ghost menu-toggle"
+            onClick={() => setOpen(true)}
+            aria-label="Open navigation"
+            aria-expanded={open}
+            aria-controls="workspace-navigation"
+          >
+            <IconMenu width={20} height={20} />
+          </button>
+          <Link href="/runs" className="mobile-brand"><Brand /></Link>
+          <nav className="breadcrumb" aria-label="Breadcrumb">
+            <span>Workspace</span>
+            <IconChevronRight width={13} height={13} />
+            {pathname.startsWith("/runs/") ? (
+              <>
+                <Link href="/runs">Runs</Link>
+                <IconChevronRight width={13} height={13} />
+                <span aria-current="page">Run details</span>
+              </>
+            ) : <span aria-current="page">{active?.label ?? "Overview"}</span>}
+          </nav>
           <ThemeToggle />
         </div>
       </header>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            key="backdrop"
-            className="backdrop show"
-            onClick={() => setOpen(false)}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-          />
-        )}
-      </AnimatePresence>
-
-      <aside className={`sidebar${open ? " open" : ""}`}>
-        <div className="brand">
-          <Link href="/runs" className="brand-logo" style={{ textDecoration: "none", color: "inherit" }}>
-            <span className="brand-dot" />
-            <span className="brand-name">Synapse</span>
-          </Link>
-          <button className="drawer-close" onClick={() => setOpen(false)} aria-label="Close menu">
-            <IconX width={14} height={14} />
+      {open && <div className="drawer-backdrop" aria-hidden="true" onClick={() => { setOpen(false); menu.current?.focus(); }} />}
+      <aside id="workspace-navigation" className={open ? "sidebar open" : "sidebar"}>
+        <div className="sidebar-brand">
+          <Link href="/runs"><Brand /></Link>
+          <button
+            ref={close}
+            type="button"
+            className="btn icon ghost drawer-close"
+            onClick={() => { setOpen(false); menu.current?.focus(); }}
+            aria-label="Close navigation"
+          >
+            <IconX width={19} height={19} />
           </button>
         </div>
 
-        <CommandPalette />
+        <CommandPalette canManage={isAdmin} />
 
-        <nav className="nav">
-          {SECTIONS.map((section) => (
-            <div key={section.label} className="nav-group">
-              <div className="nav-section-title">{section.label}</div>
-              {section.links.map((l) => {
-                const active = pathname.startsWith(l.href);
-                return (
-                  <Link
-                    key={l.href}
-                    href={l.href}
-                    className={`nav-link${active ? " active" : ""}`}
-                  >
-                    {l.icon}
-                    <span>{l.label}</span>
-                  </Link>
-                );
-              })}
-            </div>
+        <nav className="nav" aria-label="Workspace">
+          <p className="nav-label">Workspace</p>
+          {navigation.map(({ href, label, icon: Icon }) => (
+            <Link key={href} href={href} className="nav-link" aria-current={active?.href === href ? "page" : undefined}>
+              <Icon width={18} height={18} />
+              <span>{label}</span>
+            </Link>
           ))}
         </nav>
 
         <div className="sidebar-footer">
-          <div className="whoami-compact">
-            <div className="whoami-avatar-circle">{initials}</div>
-            <div className="whoami-info">
-              <div className="whoami-name">{user.name}</div>
-              <div className="whoami-role">{user.role}</div>
+          <div className="profile">
+            <span className="profile-avatar" aria-hidden="true">{initials}</span>
+            <div className="profile-text">
+              <span className="profile-name" title={user.email}>{name}</span>
+              <span className="profile-role">{user.role}</span>
             </div>
-            <div className="whoami-actions">
-              <ThemeToggle compact />
-              <button
-                className="btn-icon"
-                onClick={logout}
-                disabled={loggingOut}
-                title="Log out"
-                aria-label="Log out"
-              >
-                <IconLogout width={14} height={14} />
-              </button>
-            </div>
+            <button
+              type="button"
+              className="btn icon ghost"
+              onClick={logout}
+              disabled={loggingOut}
+              title="Sign out"
+              aria-label="Sign out"
+            >
+              {loggingOut ? <span className="spinner" /> : <IconLogout width={17} height={17} />}
+            </button>
           </div>
+          {logoutError && <p className="error" role="alert">Sign-out failed. Try again.</p>}
         </div>
       </aside>
     </>

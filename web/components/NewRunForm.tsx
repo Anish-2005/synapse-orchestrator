@@ -4,10 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { clientFetch } from "@/lib/client";
-import { IconArrowRight } from "./icons";
+import { IconArrowRight, IconLayers, IconPlus } from "./icons";
 
-const ITERATION_PRESETS = [1, 2, 3, 5];
-const MAX_LEN = 20000;
+const ITERATIONS = [1, 2, 3, 5];
+const TASK_LIMIT = 20_000;
 
 export function NewRunForm() {
   const router = useRouter();
@@ -15,91 +15,81 @@ export function NewRunForm() {
   const [maxIterations, setMaxIterations] = useState(3);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const canSubmit = task.trim().length >= 5;
 
-  const submit = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!task.trim() || busy) return;
+  async function submit(event?: React.FormEvent) {
+    event?.preventDefault();
+    if (!canSubmit || busy) return;
     setError("");
     setBusy(true);
     try {
-      const { run_id } = await clientFetch<{ run_id: string; status: string }>("/api/v1/runs", {
+      const { run_id } = await clientFetch<{ run_id: string }>("/api/v1/runs", {
         method: "POST",
         body: JSON.stringify({ task: task.trim(), max_iterations: maxIterations }),
       });
       router.push(`/runs/${run_id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to submit run");
+      setError(err instanceof Error ? err.message : "Unable to start the run.");
     } finally {
       setBusy(false);
     }
-  };
-
-  const canSubmit = task.trim().length >= 5;
+  }
 
   return (
-    <section className="composer-card">
-      <form onSubmit={submit}>
-        <div className="composer-input-wrap">
-          <label htmlFor="task-input" className="sr-only">
-            Mission Objective
-          </label>
-          <textarea
-            id="task-input"
-            className="composer-textarea"
-            value={task}
-            onChange={(e) => setTask(e.target.value)}
-            onKeyDown={(e) => {
-              if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && canSubmit && !busy) {
-                e.preventDefault();
-                submit();
-              }
-            }}
-            placeholder="Describe a task or objective for the agent team..."
-            rows={2}
-            minLength={5}
-            maxLength={MAX_LEN}
-            required
-          />
+    <section className="card composer" aria-labelledby="new-run-title">
+      <div className="card-head">
+        <div className="section-title">
+          <span className="section-icon"><IconPlus width={20} height={20} /></span>
+          <div>
+            <h2 id="new-run-title">New run</h2>
+            <p>Give the agent team a task to complete.</p>
+          </div>
         </div>
-
-        {error && <div className="composer-error">{error}</div>}
-
-        <div className="composer-toolbar">
-          <div className="composer-tools-left">
-            <span className="composer-hint-label">Retries:</span>
-            <div className="composer-segment" role="group" aria-label="Max iterations">
-              {ITERATION_PRESETS.map((p) => (
+      </div>
+      <form onSubmit={submit}>
+        <div className="composer-body">
+          <div className="field">
+            <label htmlFor="task-input">Task</label>
+            <textarea
+              id="task-input"
+              value={task}
+              onChange={(event) => setTask(event.target.value)}
+              onKeyDown={(event) => {
+                if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+                  event.preventDefault();
+                  submit();
+                }
+              }}
+              placeholder="Describe the outcome you need, along with any constraints or context."
+              rows={3}
+              minLength={5}
+              maxLength={TASK_LIMIT}
+              required
+            />
+          </div>
+          <fieldset className="composer-settings">
+            <legend><IconLayers width={15} height={15} /> Iteration limit</legend>
+            <div className="segment composer-options">
+              {ITERATIONS.map((count) => (
                 <button
-                  key={p}
+                  key={count}
                   type="button"
-                  className={`composer-seg-btn${maxIterations === p ? " active" : ""}`}
-                  onClick={() => setMaxIterations(p)}
+                  aria-pressed={maxIterations === count}
+                  onClick={() => setMaxIterations(count)}
                 >
-                  {p}
+                  {count}
                 </button>
               ))}
             </div>
-          </div>
-
-          <div className="composer-tools-right">
-            <span className="composer-kbd-hint">Ctrl+↵</span>
-            <button
-              type="submit"
-              className="btn primary small"
-              disabled={busy || !canSubmit}
-            >
-              {busy ? (
-                <>
-                  <span className="spinner" /> Starting…
-                </>
-              ) : (
-                <>
-                  Run
-                  <IconArrowRight width={12} height={12} />
-                </>
-              )}
-            </button>
-          </div>
+            <p>Includes the first attempt and any revisions requested by the critic.</p>
+          </fieldset>
+        </div>
+        {error && <p className="error composer-error" role="alert">{error}</p>}
+        <div className="composer-footer">
+          <span className="composer-shortcut"><kbd>Ctrl</kbd> <kbd>↵</kbd> <span>to start</span></span>
+          <button type="submit" className="btn primary" disabled={busy || !canSubmit}>
+            {busy ? <><span className="spinner" /> Starting…</> : <>Start run <IconArrowRight width={16} height={16} /></>}
+          </button>
         </div>
       </form>
     </section>
