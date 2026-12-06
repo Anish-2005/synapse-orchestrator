@@ -54,7 +54,15 @@ export default async function OrgPage() {
 
       <div className="settings-layout">
         <aside className="settings-index">
-          <div><span>Workspace</span><strong>{org.name}</strong></div>
+          <div className="workspace-overview">
+            <svg viewBox="0 0 30 30" width="30" height="30" fill="none" aria-hidden="true">
+              <path d="M15 3 26 9v12l-11 6-11-6V9l11-6Z" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round" />
+              <path d="m4 9 11 6 11-6M15 15v12M15 3v12m-11 6 11-6 11 6" stroke="currentColor" strokeWidth="1.15" opacity=".72" />
+              <circle cx="15" cy="15" r="2" fill="currentColor" />
+            </svg>
+            <span>Workspace</span>
+            <strong>{org.name}</strong>
+          </div>
           <nav aria-label="Settings sections">
             <a href="#general-settings"><IconSettings width={16} height={16} /> General</a>
             <a href="#team-invites"><IconUsers width={16} height={16} /> Team invites</a>
