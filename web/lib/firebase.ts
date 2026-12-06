@@ -1,7 +1,7 @@
 "use client";
 
 import { initializeApp } from "firebase/app";
-import { getAuth, GoogleAuthProvider } from "firebase/auth";
+import { getAuth } from "firebase/auth";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -17,5 +17,3 @@ export const firebaseEnabled = Boolean(
 export function getFirebaseAuth() {
   return getAuth(initializeApp(firebaseConfig));
 }
-
-export const googleProvider = new GoogleAuthProvider();

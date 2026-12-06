@@ -447,19 +447,6 @@ button {
   border-color: rgba(244, 122, 134, 0.55);
 }
 
-.btn.google {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  background: var(--surface-1);
-}
-
-.btn.google:hover:not(:disabled) {
-  background: var(--surface-hover);
-  border-color: var(--border-strong);
-}
-
 .btn.small {
   padding: 5px 11px;
   font-size: 12px;
@@ -498,25 +485,6 @@ button {
   to {
     transform: rotate(360deg);
   }
-}
-
-.divider {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--muted);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  font-weight: 600;
-}
-
-.divider::before,
-.divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--border-strong), transparent);
 }
 
 /* chips ---------------------------------------------------------------------- */

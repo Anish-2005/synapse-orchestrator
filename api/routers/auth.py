@@ -88,7 +88,7 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
 @router.post("/firebase", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
 def firebase_login(req: FirebaseAuthRequest, db: Session = Depends(get_db)):
     """
-    Exchange a Firebase ID token (email/password or Google sign-in) for a
+    Exchange a Firebase password sign-in ID token for a
     Synapse JWT. Users are provisioned on first sign-in: a new email creates
     an organization + admin (or joins via invite code when supplied). Firebase
     is used for login only — no other state is read from it.
@@ -107,6 +107,8 @@ def firebase_login(req: FirebaseAuthRequest, db: Session = Depends(get_db)):
         if not settings.is_production and reason:
             detail = f"Invalid Firebase token: {reason}"
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=detail)
+    if (claims.get("firebase") or {}).get("sign_in_provider") != "password":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Use email and password to sign in")
     email = claims.get("email", "").lower()
     if not email:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Firebase account has no email")

@@ -49,11 +49,6 @@ export function firebaseErrorMessage(err: unknown): string {
       return "An account with that email already exists.";
     case "auth/weak-password":
       return "Password is too weak — use at least 6 characters.";
-    case "auth/popup-closed-by-user":
-    case "auth/cancelled-popup-request":
-      return "Google sign-in was cancelled.";
-    case "auth/account-exists-with-different-credential":
-      return "This email is already used by a different sign-in method.";
     case "auth/network-request-failed":
       return "Network error — check your connection.";
     default:
