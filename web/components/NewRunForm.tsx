@@ -49,29 +49,31 @@ export function NewRunForm() {
               submit();
             }
           }}
-          placeholder="Describe the task for the agent team."
-          rows={4}
+          placeholder="Describe what you want the agents to do."
+          rows={3}
           minLength={5}
           maxLength={TASK_LIMIT}
           required
         />
       </div>
-      <fieldset className="dispatch-options">
-        <legend>Iteration limit</legend>
-        <div className="segment" aria-label="Maximum attempts" role="group">
-          {ITERATIONS.map((count) => (
-            <button key={count} type="button" aria-pressed={maxIterations === count} onClick={() => setMaxIterations(count)}>
-              {count}
-            </button>
-          ))}
-        </div>
-      </fieldset>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="dispatch-footer">
-        <span className="composer-shortcut"><kbd>Ctrl</kbd> <kbd>↵</kbd> <span>to start</span></span>
-        <button type="submit" className="btn primary" disabled={busy || !canSubmit}>
-          {busy ? <><span className="spinner" /> Starting…</> : "Start run"}
-        </button>
+        <div className="dispatch-options">
+          <span id="iteration-limit-label">Iteration limit</span>
+          <div className="segment" aria-labelledby="iteration-limit-label" role="group">
+            {ITERATIONS.map((count) => (
+              <button key={count} type="button" aria-pressed={maxIterations === count} onClick={() => setMaxIterations(count)}>
+                {count}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="dispatch-submit">
+          <kbd className="composer-shortcut" aria-hidden="true">Ctrl ↵</kbd>
+          <button type="submit" className="btn primary" aria-keyshortcuts="Control+Enter Meta+Enter" disabled={busy || !canSubmit}>
+            {busy ? <><span className="spinner" /> Starting…</> : "Start run"}
+          </button>
+        </div>
       </div>
     </form>
   );
