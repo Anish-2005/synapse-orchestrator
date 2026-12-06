@@ -350,14 +350,14 @@ input:disabled { color: var(--muted); background: var(--surface-2); }
 .section-page-head { align-items: center; row-gap: 8px; }
 .page-desc { margin-top: 7px; color: var(--text-dim); }
 .toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.card, .data-panel {
+.card {
   min-width: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-1);
   box-shadow: var(--shadow);
 }
-.card-head, .data-panel-header {
+.card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -366,8 +366,8 @@ input:disabled { color: var(--muted); background: var(--surface-2); }
   gap: 10px 16px;
   min-width: 0;
 }
-.card-title, .section-title, .data-panel-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.card-title, .section-title h2, .data-panel-title { font-size: 16px; font-weight: 675; letter-spacing: -.025em; }
+.card-title, .section-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.card-title, .section-title h2 { font-size: 16px; font-weight: 675; letter-spacing: -.025em; }
 .card-desc, .section-title p { color: var(--muted); font-size: 12px; }
 .card-desc { margin-top: 4px; }
 .card-title-icon, .section-icon {
@@ -546,7 +546,7 @@ input:disabled { color: var(--muted); background: var(--surface-2); }
 @media (max-width: 430px) {
   :root { --gutter: 12px; }
   .workspace-header-inner { gap: 3px; }
-  .card-head, .data-panel-header { padding: 13px 12px; }
+  .card-head { padding: 13px 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }

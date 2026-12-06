@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { EmptyState } from "./EmptyState";
-import { IconActivity, IconArrowRight, IconRefresh, IconSearch } from "./icons";
+import { IconArrowRight, IconRefresh, IconSearch } from "./icons";
 import { PassedBadge, StatusBadge, formatCost, formatRel, formatTokens } from "./StatusBadge";
 import type { RunListOut } from "@/lib/types";
 import { asUtcTimestamp } from "@/lib/date";
@@ -30,6 +29,7 @@ export function RunList({ initialData, initialUrl }: { initialData: RunListOut; 
   const view = viewChoice ?? (narrow ? "cards" : "table");
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const filtered = Boolean(search || status);
+  const activeFilter = status || "all";
 
   useEffect(() => setSearchInput(search), [search]);
   useEffect(() => {
@@ -41,13 +41,13 @@ export function RunList({ initialData, initialUrl }: { initialData: RunListOut; 
   }, []);
 
   return (
-    <section className="data-panel" aria-labelledby="history-title">
-      <header className="data-panel-header">
-        <div className="data-panel-left">
-          <h2 className="data-panel-title" id="history-title">Run history</h2>
-          <span className="data-panel-count" role="status">{pending ? "Updating…" : error ? "Previous results" : total.toLocaleString() + (total === 1 ? " run" : " runs")}</span>
+    <section className="run-history" aria-labelledby="history-title">
+      <header className="history-header">
+        <div className="history-heading">
+          <h2 id="history-title">Run history</h2>
+          <span className="history-count" role="status">{pending ? "Updating…" : error ? "Previous results" : total.toLocaleString() + (total === 1 ? " run" : " runs")}</span>
         </div>
-        <div className="data-panel-actions">
+        <div className="history-actions">
           <div className="view-toggle" role="group" aria-label="View mode">
             <button type="button" onClick={() => setView("table")} aria-pressed={view === "table"} aria-label="Table view" title="Table view">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
@@ -60,40 +60,52 @@ export function RunList({ initialData, initialUrl }: { initialData: RunListOut; 
               </svg>
             </button>
           </div>
-          <button type="button" className="btn ghost small" disabled={pending} onClick={refresh}>
-            <IconRefresh width={14} height={14} /> Refresh
+          <button type="button" className="history-refresh" aria-label="Refresh runs" title="Refresh runs" disabled={pending} onClick={refresh}>
+            <IconRefresh width={17} height={17} />
           </button>
         </div>
       </header>
 
-      <div className="data-panel-controls">
-        <div className="segment history-filters" role="group" aria-label="Filter by status">
+      <div className="history-controls">
+        <div className="history-filters" role="group" aria-label="Filter by status">
           {RUN_FILTERS.map((filter) => (
-            <button key={filter} type="button" aria-pressed={(status || "all") === filter} onClick={() => pushViewUrl(historyUrl(filter, search))}>
+            <button key={filter} type="button" aria-pressed={activeFilter === filter} onClick={() => pushViewUrl(historyUrl(filter, search))}>
               {filter}
             </button>
           ))}
         </div>
+        <select className="history-status-select" aria-label="Filter by status" value={activeFilter}
+          onChange={(event) => pushViewUrl(historyUrl(event.target.value, search))}>
+          {RUN_FILTERS.map((filter) => (
+            <option key={filter} value={filter}>{filter === "all" ? "All statuses" : filter.charAt(0).toUpperCase() + filter.slice(1)}</option>
+          ))}
+        </select>
         <form className="history-search" role="search" onSubmit={(event) => {
           event.preventDefault();
           pushViewUrl(historyUrl(status, searchInput.trim()));
         }}>
-          <div className="search-field">
-            <IconSearch width={16} height={16} />
-            <input type="search" placeholder="Search task, model, or ID" aria-label="Search run history"
-              value={searchInput} onChange={(event) => setSearchInput(event.target.value)} />
-          </div>
-          <button type="submit" className="btn small">Search</button>
+          <IconSearch className="history-search-icon" width={16} height={16} />
+          <input type="search" placeholder="Search task, model, or ID" aria-label="Search run history"
+            value={searchInput} onChange={(event) => setSearchInput(event.target.value)} />
+          <button type="submit" aria-label="Search" title="Search">
+            <span>Search</span><IconSearch width={15} height={15} />
+          </button>
         </form>
       </div>
 
-      {error && <p className="error" role="alert">Couldn’t update run history. Use Refresh to try again.</p>}
+      {error && <p className="error history-error" role="alert">Couldn’t update run history. Use Refresh to try again.</p>}
       {runs.length === 0 ? (
-        <EmptyState icon={<IconActivity width={21} height={21} />}
-          title={pending ? "Updating results" : error ? "Run history unavailable" : filtered ? "No matching runs" : "No runs yet"}
-          description={pending || error ? "" : filtered ? "Try a different search or status filter." : "Your agent workflows and their results will appear here."}>
-          {filtered && !pending && !error && <button type="button" className="btn ghost small" onClick={() => pushViewUrl("/runs")}>Clear filters</button>}
-        </EmptyState>
+        <div className="history-empty" aria-busy={pending}>
+          <p>{pending ? "Updating results" : error ? "Run history unavailable" : filtered ? "No matching runs" : "No runs yet"}</p>
+          {!pending && !error && (filtered ? (
+            <>
+              <span>Try another status or search term.</span>
+              <button type="button" className="link history-empty-action" onClick={() => pushViewUrl("/runs")}>Clear filters</button>
+            </>
+          ) : (
+            <a href="#task-input" className="link history-empty-action">Start a run <IconArrowRight width={14} height={14} /></a>
+          ))}
+        </div>
       ) : view === "cards" ? (
         <div className="run-cards-grid" aria-busy={pending}>
           {runs.map((run) => (
