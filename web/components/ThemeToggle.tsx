@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { IconMoon, IconSun } from "./icons";
 
-export function ThemeToggle() {
+export function ThemeToggle({ labelled = false }: { labelled?: boolean }) {
   const [theme, setTheme] = useState<"light" | "dark">("light");
 
   useEffect(() => {
@@ -24,8 +24,10 @@ export function ThemeToggle() {
   }
 
   return (
-    <button type="button" className="btn icon ghost theme-toggle" title={label} aria-label={label} onClick={toggle}>
+    <button type="button" className={labelled ? "workspace-menu-action" : "btn icon ghost theme-toggle"}
+      title={labelled ? undefined : label} aria-label={label} onClick={toggle}>
       {theme === "dark" ? <IconSun width={18} height={18} /> : <IconMoon width={18} height={18} />}
+      {labelled && label}
     </button>
   );
 }

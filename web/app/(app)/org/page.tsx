@@ -1,4 +1,5 @@
 import { OrgAdminPanel } from "@/components/OrgAdminPanel";
+import { PageHeading } from "@/components/PageHeading";
 import { IconBuilding, IconKey, IconSettings, IconShield, IconUsers } from "@/components/icons";
 import { ApiError, fetchApiKeys, fetchInvites, fetchOrg } from "@/lib/server";
 import { asUtcTimestamp } from "@/lib/date";
@@ -25,12 +26,7 @@ export default async function OrgPage() {
   if (!org) {
     return (
       <div className="page settings-page">
-        <header className="page-head">
-          <div>
-            <h1 className="page-title">Workspace settings</h1>
-            <p className="page-desc">Workspace settings, members, and credentials.</p>
-          </div>
-        </header>
+        <PageHeading title="Workspace settings" icon={<IconSettings width={19} height={19} />} />
         <section className="card org-card">
           <div className="org-access-denied">
             <span className="org-denied-icon">
@@ -46,11 +42,7 @@ export default async function OrgPage() {
 
   return (
     <div className="page settings-page">
-      <header className="page-head">
-        <div>
-          <h1 className="page-title">Workspace settings</h1>
-        </div>
-      </header>
+      <PageHeading title="Workspace settings" icon={<IconSettings width={19} height={19} />} />
 
       <div className="settings-layout">
         <aside className="settings-index">

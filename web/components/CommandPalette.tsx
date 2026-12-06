@@ -74,12 +74,12 @@ export function CommandPalette({ canManage }: { canManage: boolean }) {
         type="button"
         className="command-trigger"
         onClick={show}
+        aria-label="Quick search"
+        title="Quick search (Ctrl+K)"
         aria-haspopup="dialog"
         aria-keyshortcuts="Control+K Meta+K"
       >
-        <IconSearch width={16} height={16} />
-        <span>Quick search</span>
-        <kbd>Ctrl K</kbd>
+        <IconSearch width={18} height={18} />
       </button>
       <dialog
         ref={dialog}
