@@ -19,6 +19,7 @@ web/node_modules/
 web/dist/
 web/.vite/
 web/.next/
+web/next-env.d.ts
 web/*.tsbuildinfo
 web/.env.local
 .env.local

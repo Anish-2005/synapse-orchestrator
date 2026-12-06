@@ -24,6 +24,8 @@ mock LLM mode (zero cost, deterministic).
 
 ## Run locally on Windows
 
+Install Python 3.12, Node.js 24, and PowerShell 7.
+
 ```powershell
 python -m pip install -r requirements.txt pytest
 npm.cmd --prefix web ci
@@ -51,7 +53,7 @@ against Google's public-key metadata, no service account needed) and
 auto-provisions an organization + admin on first sign-in. Invite codes let a
 new sign-up join an existing team.
 
-- REST calls: browser → Next.js middleware (httpOnly cookie → `Authorization`
+- REST calls: browser → Next.js proxy (httpOnly cookie → `Authorization`
   header) → rewrite → API.
 - WebSocket: the browser uses the same HTTP-only session cookie. The API checks
   the browser's origin against `FRONTEND_URL`. Non-browser clients can send a

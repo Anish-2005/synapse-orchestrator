@@ -8,5 +8,6 @@
 **/*.db*
 web/.next
 web/.next-dev
+web/next-env.d.ts
 web/node_modules
 web/*.tsbuildinfo

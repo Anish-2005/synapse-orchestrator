@@ -4,6 +4,8 @@ const API_URL =
   process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 const nextConfig: NextConfig = {
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   outputFileTracingRoot: __dirname,
   output: "standalone",
   async rewrites() {
