@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { clientFetch } from "@/lib/client";
 import { asUtcTimestamp } from "@/lib/date";
 import type { ApiKeyCreatedOut, ApiKeyOut, InviteOut, OrgOut } from "@/lib/types";
-import { IconCheck, IconCopy, IconKey, IconPlus, IconShield, IconSettings, IconUsers } from "./icons";
+import { IconCheck, IconCopy, IconKey, IconPlus, IconShield } from "./icons";
 
 interface OrgAdminPanelProps {
   org: OrgOut;
@@ -149,16 +149,13 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
       )}
 
       {/* ── Settings ─────────────────────────────────── */}
-      <form className="card org-card" onSubmit={saveSettings}>
+      <form className="card org-card" id="general-settings" onSubmit={saveSettings}>
         <div className="card-head">
           <div>
             <h2 className="card-title">
-              <span className="card-title-icon">
-                <IconSettings width={14} height={14} />
-              </span>
+
               General settings
             </h2>
-            <div className="card-desc">Name, rate limits, and concurrency controls</div>
           </div>
           <div className="toolbar">
             {saved && (
@@ -219,13 +216,11 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
       </form>
 
       {/* ── Team Invites ─────────────────────────────── */}
-      <section className="card org-card">
+      <section className="card org-card" id="team-invites">
         <div className="card-head">
           <div>
             <h2 className="card-title">
-              <span className="card-title-icon">
-                <IconUsers width={14} height={14} />
-              </span>
+
               Team invites
             </h2>
             <div className="card-desc">
@@ -244,8 +239,8 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
 
         {activeInvites.length === 0 ? (
           <div className="org-empty">
-            <span className="org-empty-icon"><IconUsers width={16} height={16} /></span>
-            <span>No active invites. Create a code for a teammate to use at signup.</span>
+
+            <span>No active invites.</span>
           </div>
         ) : (
           <div className="table-wrap">
@@ -294,16 +289,13 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
       </section>
 
       {/* ── API Keys ─────────────────────────────────── */}
-      <section className="card org-card">
+      <section className="card org-card" id="api-keys">
         <div className="card-head">
           <div>
             <h2 className="card-title">
-              <span className="card-title-icon">
-                <IconKey width={14} height={14} />
-              </span>
+
               API keys
             </h2>
-            <div className="card-desc">Programmatic access for CI/CD, SDK integrations, and automation</div>
           </div>
         </div>
 
@@ -340,8 +332,8 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
 
         {keys.length === 0 ? (
           <div className="org-empty">
-            <span className="org-empty-icon"><IconKey width={16} height={16} /></span>
-            <span>No API keys yet. Create one to integrate with the REST API.</span>
+
+            <span>No API keys.</span>
           </div>
         ) : (
           <div className="table-wrap">

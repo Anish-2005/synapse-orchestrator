@@ -59,7 +59,6 @@ export default function LoginPage() {
     <form className="auth-card" onSubmit={submit} aria-labelledby="auth-title">
       <div className="auth-header">
         <h1 className="auth-title" id="auth-title">Sign in to Synapse</h1>
-        <p className="auth-sub">Access your workspace and pick up where you left off.</p>
       </div>
       <div className="auth-field">
         <label htmlFor="auth-email">Email</label>

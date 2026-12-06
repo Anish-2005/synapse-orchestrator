@@ -1,5 +1,5 @@
 import { OrgAdminPanel } from "@/components/OrgAdminPanel";
-import { IconBuilding, IconShield } from "@/components/icons";
+import { IconBuilding, IconKey, IconSettings, IconShield, IconUsers } from "@/components/icons";
 import { ApiError, fetchApiKeys, fetchInvites, fetchOrg } from "@/lib/server";
 import { asUtcTimestamp } from "@/lib/date";
 import type { ApiKeyOut, InviteOut, OrgOut } from "@/lib/types";
@@ -24,7 +24,7 @@ export default async function OrgPage() {
 
   if (!org) {
     return (
-      <div className="page">
+      <div className="page settings-page">
         <header className="page-head">
           <div>
             <h1 className="page-title">Workspace settings</h1>
@@ -45,68 +45,74 @@ export default async function OrgPage() {
   }
 
   return (
-    <div className="page">
+    <div className="page settings-page">
       <header className="page-head">
         <div>
           <h1 className="page-title">Workspace settings</h1>
-          <p className="page-desc">Manage members, API credentials, and execution limits for {org.name}.</p>
         </div>
       </header>
 
-      {/* Admin controls: settings, invites, API keys */}
-      <OrgAdminPanel org={org} invites={invites} keys={keys} />
-
-      {/* Members roster */}
-      <section className="card org-card">
-        <div className="card-head">
-          <h2 className="card-title">
-            <span className="card-title-icon">
-              <IconBuilding width={14} height={14} />
-            </span>
-            Members
-          </h2>
-          <span className="muted">{org.members.length} {org.members.length === 1 ? "member" : "members"}</span>
+      <div className="settings-layout">
+        <aside className="settings-index">
+          <div><span>Workspace</span><strong>{org.name}</strong></div>
+          <nav aria-label="Settings sections">
+            <a href="#general-settings"><IconSettings width={16} height={16} /> General</a>
+            <a href="#team-invites"><IconUsers width={16} height={16} /> Team invites</a>
+            <a href="#api-keys"><IconKey width={16} height={16} /> API keys</a>
+            <a href="#workspace-members"><IconBuilding width={16} height={16} /> Members</a>
+          </nav>
+        </aside>
+        <div className="settings-body">
+          <OrgAdminPanel org={org} invites={invites} keys={keys} />
+          <section className="card org-card" id="workspace-members" aria-labelledby="members-heading">
+            <div className="card-head">
+              <h2 className="card-title" id="members-heading">
+                Members
+              </h2>
+              <span className="muted">{org.members.length} {org.members.length === 1 ? "member" : "members"}</span>
+            </div>
+            <div className="table-wrap">
+              <table className="table" aria-label="Workspace members">
+                <thead>
+                  <tr>
+                    <th>Member</th>
+                    <th>Role</th>
+                    <th>Joined</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {org.members.map((m) => (
+                    <tr key={m.id}>
+                      <td>
+                        <span className="member-row">
+                          <span className="member-avatar">{initials(m.name || m.email || "?")}</span>
+                          <span className="member-info">
+                            <span className="member-name">{m.name || "—"}</span>
+                            <span className="member-email">{m.email}</span>
+                          </span>
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`role-pill${m.role === "admin" ? " role-admin" : ""}`}>
+                          {m.role}
+                        </span>
+                      </td>
+                      <td className="muted mono">
+                        {new Date(asUtcTimestamp(m.created_at)).toLocaleDateString("en", {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                          timeZone: "UTC",
+                        })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
         </div>
-        <div className="table-wrap">
-          <table className="table" aria-label="Workspace members">
-            <thead>
-              <tr>
-                <th>Member</th>
-                <th>Role</th>
-                <th>Joined</th>
-              </tr>
-            </thead>
-            <tbody>
-              {org.members.map((m) => (
-                <tr key={m.id}>
-                  <td>
-                    <span className="member-row">
-                      <span className="member-avatar">{initials(m.name || m.email || "?")}</span>
-                      <span className="member-info">
-                        <span className="member-name">{m.name || "—"}</span>
-                        <span className="member-email">{m.email}</span>
-                      </span>
-                    </span>
-                  </td>
-                  <td>
-                    <span className={`role-pill${m.role === "admin" ? " role-admin" : ""}`}>
-                      {m.role}
-                    </span>
-                  </td>
-                  <td className="muted mono">
-                    {new Date(asUtcTimestamp(m.created_at)).toLocaleDateString("en", {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                      timeZone: "UTC",
-                    })}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      </div>
     </div>
   );
 }
