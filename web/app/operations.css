@@ -1,4 +1,3 @@
-.runs-page .page-head, .usage-page .page-head { align-items: center; }
 .dispatch-stack { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(215px, 1fr); align-items: stretch; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1); }
 .dispatch-stack.single { grid-template-columns: 1fr; }
 .dispatch-form { display: grid; min-width: 0; padding: clamp(17px, 2.3vw, 28px); gap: 14px; }
@@ -101,7 +100,7 @@
 
 .run-detail-page { row-gap: 15px; }
 .run-detail-page .back-link { justify-self: start; }
-.run-head .page-title { max-width: 43ch; font-size: clamp(23px, 3.2vw, 38px); }
+.run-head .page-title { max-width: 45ch; }
 .run-head > .toolbar { align-self: end; }
 .run-identity { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; margin-bottom: 9px; }
 .back-link { display: inline-flex; align-items: center; gap: 5px; color: var(--accent); font-weight: 620; font-size: 12px; }
@@ -220,9 +219,9 @@
 .usage-date-range { margin-top: 3px; color: var(--muted); font-size: 13px; }
 .usage-date-range span { margin-left: 7px; padding-left: 7px; border-left: 1px solid var(--border-strong); font-size: 11px; }
 .usage-period { display: flex; align-items: center; gap: 2px; padding: 4px; border: 1px solid var(--border-strong); background: var(--surface-1); border-radius: 5px; }
-.usage-period a { padding: 6px 10px; color: var(--muted); font: 600 12px/1.4 var(--sans); white-space: nowrap; border-radius: 3px; }
-.usage-period a:hover { background: var(--surface-hover); color: var(--text); }
-.usage-period a[aria-current] { background: var(--accent-soft); color: var(--accent); }
+.usage-period button { padding: 6px 10px; border: 0; background: transparent; color: var(--muted); font: 600 12px/1.4 var(--sans); white-space: nowrap; border-radius: 3px; }
+.usage-period button:hover { background: var(--surface-hover); color: var(--text); }
+.usage-period button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 .usage-overview { display: grid; grid-template-columns: minmax(0, 2.25fr) minmax(260px, 1fr); border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; }
 .activity-panel { --series: var(--accent); min-width: 0; background: var(--surface-1); color: var(--text); }
 .activity-panel[data-metric="tokens"] { --series: var(--diagram-point); }
@@ -317,7 +316,7 @@
 @media (max-width: 430px) {
   .activity-head, .activity-display { padding-inline: 12px; }
   .activity-axis, .activity-dates { font-size: 9px; }
-  .usage-period a { padding-inline: 7px; }
+  .usage-period button { padding-inline: 7px; }
   .usage-section .table :is(th, td) { padding-inline: 7px; }
 }
 

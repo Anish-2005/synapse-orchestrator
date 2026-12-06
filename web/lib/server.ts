@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { API_URL, TOKEN_COOKIE } from "./constants";
 import { extractDetailMessage } from "./errors";
+import { runListPath, usagePath } from "./view-queries";
 import type {
   ApiKeyOut,
   InviteOut,
@@ -75,21 +76,15 @@ export async function requireSession(): Promise<UserOut> {
   return user;
 }
 
-export const fetchRuns = (status?: string, search?: string, page = 1) => {
-  const params = new URLSearchParams();
-  if (status) params.set("status", status);
-  if (search) params.set("search", search);
-  params.set("page", String(page));
-  const qs = params.toString();
-  return backend<RunListOut>(`/api/v1/runs${qs ? `?${qs}` : ""}`);
-};
+export const fetchRuns = (status = "", search = "", page = 1) =>
+  backend<RunListOut>(runListPath(status, search, page));
 
 export const fetchRun = (id: string) => backend<RunDetailOut>(`/api/v1/runs/${id}`);
 
 export const fetchEvents = (id: string, after = 0) =>
   backend<SynapseEvent[]>(`/api/v1/runs/${id}/events?after_id=${after}`);
 
-export const fetchUsage = (days = 30) => backend<UsageSummaryOut>(`/api/v1/usage/summary?days=${days}`);
+export const fetchUsage = (days = 30) => backend<UsageSummaryOut>(usagePath(days));
 
 export const fetchOrg = () => backend<OrgOut>("/api/v1/org");
 

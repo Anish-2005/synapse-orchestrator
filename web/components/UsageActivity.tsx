@@ -37,13 +37,15 @@ function axisStep(peak: number, money: boolean) {
 
 export function UsageActivity({ daily, hasRuns }: { daily: UsageDay[]; hasRuns: boolean }) {
   const [metricKey, setMetric] = useState<(typeof metrics)[number]["key"]>("runs");
-  const [selected, setSelected] = useState<number | null>(null);
-  const [hovered, setHovered] = useState<number | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
   const barRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const metric = metrics.find(({ key }) => key === metricKey) ?? metrics[0];
   const latest = daily.map((day) => day[metricKey] > 0).lastIndexOf(true);
-  const current = selected ?? (latest >= 0 ? latest : daily.length - 1);
-  const inspectedIndex = hovered ?? current;
+  const selectedIndex = daily.findIndex(({ date }) => date === selected);
+  const hoveredIndex = daily.findIndex(({ date }) => date === hovered);
+  const current = selectedIndex >= 0 ? selectedIndex : latest >= 0 ? latest : daily.length - 1;
+  const inspectedIndex = hoveredIndex >= 0 ? hoveredIndex : current;
   const inspected = daily[inspectedIndex];
   const peak = Math.max(...daily.map((day) => day[metricKey]));
   const step = axisStep(peak, metricKey === "cost");
@@ -57,7 +59,7 @@ export function UsageActivity({ daily, hasRuns }: { daily: UsageDay[]; hasRuns: 
     if (!(event.key in targets)) return;
     event.preventDefault();
     const next = Math.min(daily.length - 1, Math.max(0, targets[event.key]));
-    setSelected(next);
+    setSelected(daily[next].date);
     barRefs.current[next]?.focus();
   }
 
@@ -109,9 +111,9 @@ export function UsageActivity({ daily, hasRuns }: { daily: UsageDay[]; hasRuns: 
                   tabIndex={index === current ? 0 : -1}
                   aria-pressed={index === current}
                   aria-label={day.label + ", " + metric.format(value) + " " + metric.label.toLowerCase()}
-                  onFocus={() => { setSelected(index); setHovered(null); }}
-                  onPointerEnter={() => setHovered(index)}
-                  onClick={() => setSelected(index)}
+                  onFocus={() => { setSelected(day.date); setHovered(null); }}
+                  onPointerEnter={() => setHovered(day.date)}
+                  onClick={() => setSelected(day.date)}
                   onKeyDown={(event) => inspectWithKeyboard(event, index)} />
               );
             })}

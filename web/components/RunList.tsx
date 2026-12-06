@@ -1,24 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { EmptyState } from "./EmptyState";
 import { IconActivity, IconArrowRight, IconRefresh, IconSearch } from "./icons";
 import { PassedBadge, StatusBadge, formatCost, formatRel, formatTokens } from "./StatusBadge";
-import type { RunOut } from "@/lib/types";
+import type { RunListOut } from "@/lib/types";
 import { asUtcTimestamp } from "@/lib/date";
-
-const FILTERS = ["all", "running", "queued", "completed", "failed", "cancelled"] as const;
-
-interface RunListProps {
-  runs: RunOut[];
-  total: number;
-  page: number;
-  pageSize: number;
-  status: string;
-  search: string;
-}
+import { pushViewUrl, useInPlaceRequest } from "@/lib/useInPlaceRequest";
+import { RUN_FILTERS, runFilters, runListPath } from "@/lib/view-queries";
 
 function historyUrl(status: string, search: string, page = 1) {
   const params = new URLSearchParams();
@@ -28,13 +19,15 @@ function historyUrl(status: string, search: string, page = 1) {
   return params.size ? "/runs?" + params : "/runs";
 }
 
-export function RunList({ runs, total, page, pageSize, status, search }: RunListProps) {
-  const router = useRouter();
+export function RunList({ initialData, initialUrl }: { initialData: RunListOut; initialUrl: string }) {
+  const params = useSearchParams();
+  const { status, search, page: requestedPage } = runFilters({ status: params.get("status"), search: params.get("search"), page: params.get("page") });
+  const { data, pending, error, refresh } = useInPlaceRequest(runListPath(status, search, requestedPage), initialUrl, initialData);
+  const { runs, total, page, page_size: pageSize } = data;
   const [searchInput, setSearchInput] = useState(search);
   const [viewChoice, setView] = useState<"table" | "cards" | null>(null);
   const [narrow, setNarrow] = useState(false);
   const view = viewChoice ?? (narrow ? "cards" : "table");
-  const [refreshing, startTransition] = useTransition();
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const filtered = Boolean(search || status);
 
@@ -52,7 +45,7 @@ export function RunList({ runs, total, page, pageSize, status, search }: RunList
       <header className="data-panel-header">
         <div className="data-panel-left">
           <h2 className="data-panel-title" id="history-title">Run history</h2>
-          <span className="data-panel-count">{total.toLocaleString()} {total === 1 ? "run" : "runs"}</span>
+          <span className="data-panel-count" role="status">{pending ? "Updating…" : error ? "Previous results" : total.toLocaleString() + (total === 1 ? " run" : " runs")}</span>
         </div>
         <div className="data-panel-actions">
           <div className="view-toggle" role="group" aria-label="View mode">
@@ -67,23 +60,23 @@ export function RunList({ runs, total, page, pageSize, status, search }: RunList
               </svg>
             </button>
           </div>
-          <button type="button" className="btn ghost small" disabled={refreshing} onClick={() => startTransition(() => router.refresh())}>
-            <IconRefresh width={14} height={14} /> {refreshing ? "Refreshing…" : "Refresh"}
+          <button type="button" className="btn ghost small" disabled={pending} onClick={refresh}>
+            <IconRefresh width={14} height={14} /> Refresh
           </button>
         </div>
       </header>
 
       <div className="data-panel-controls">
         <div className="segment history-filters" role="group" aria-label="Filter by status">
-          {FILTERS.map((filter) => (
-            <button key={filter} type="button" aria-pressed={(status || "all") === filter} onClick={() => router.push(historyUrl(filter, search))}>
+          {RUN_FILTERS.map((filter) => (
+            <button key={filter} type="button" aria-pressed={(status || "all") === filter} onClick={() => pushViewUrl(historyUrl(filter, search))}>
               {filter}
             </button>
           ))}
         </div>
         <form className="history-search" role="search" onSubmit={(event) => {
           event.preventDefault();
-          router.push(historyUrl(status, searchInput.trim()));
+          pushViewUrl(historyUrl(status, searchInput.trim()));
         }}>
           <div className="search-field">
             <IconSearch width={16} height={16} />
@@ -94,14 +87,15 @@ export function RunList({ runs, total, page, pageSize, status, search }: RunList
         </form>
       </div>
 
+      {error && <p className="error" role="alert">Couldn’t update run history. Use Refresh to try again.</p>}
       {runs.length === 0 ? (
         <EmptyState icon={<IconActivity width={21} height={21} />}
-          title={filtered ? "No matching runs" : "No runs yet"}
-          description={filtered ? "Try a different search or status filter." : "Your agent workflows and their results will appear here."}>
-          {filtered && <Link href="/runs" className="btn ghost small">Clear filters</Link>}
+          title={pending ? "Updating results" : error ? "Run history unavailable" : filtered ? "No matching runs" : "No runs yet"}
+          description={pending || error ? "" : filtered ? "Try a different search or status filter." : "Your agent workflows and their results will appear here."}>
+          {filtered && !pending && !error && <button type="button" className="btn ghost small" onClick={() => pushViewUrl("/runs")}>Clear filters</button>}
         </EmptyState>
       ) : view === "cards" ? (
-        <div className="run-cards-grid">
+        <div className="run-cards-grid" aria-busy={pending}>
           {runs.map((run) => (
             <Link key={run.id} href={"/runs/" + run.id} className="run-card-item">
               <div className="run-card-header">
@@ -122,7 +116,7 @@ export function RunList({ runs, total, page, pageSize, status, search }: RunList
           ))}
         </div>
       ) : (
-        <div className="table-wrap history-table" tabIndex={0} role="region" aria-label="Scrollable run history">
+        <div className="table-wrap history-table" tabIndex={0} role="region" aria-label="Scrollable run history" aria-busy={pending}>
           <table className="table">
             <thead>
               <tr>
@@ -154,8 +148,8 @@ export function RunList({ runs, total, page, pageSize, status, search }: RunList
         <nav className="history-pagination" aria-label="Run history pages">
           <span>Page {page} of {totalPages}</span>
           <div className="toolbar">
-            {page > 1 && <Link className="btn ghost small" href={historyUrl(status, search, Math.min(page - 1, totalPages))}>Previous</Link>}
-            {page < totalPages && <Link className="btn ghost small" href={historyUrl(status, search, page + 1)}>Next</Link>}
+            {page > 1 && <button type="button" className="btn ghost small" disabled={pending || Boolean(error)} onClick={() => pushViewUrl(historyUrl(status, search, Math.min(page - 1, totalPages)))}>Previous</button>}
+            {page < totalPages && <button type="button" className="btn ghost small" disabled={pending || Boolean(error)} onClick={() => pushViewUrl(historyUrl(status, search, page + 1))}>Next</button>}
           </div>
         </nav>
       )}
