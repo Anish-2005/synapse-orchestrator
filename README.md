@@ -22,34 +22,35 @@ mock LLM mode (zero cost, deterministic).
   Google).
 - `tests/` — full offline test suite (mock LLM, SQLite, inline dispatch).
 
-## Quick start
+## Run locally on Windows
 
 ```powershell
-# backend
-pip install -r requirements.txt
-Copy-Item .env.example .env          # edit keys; empty GROQ_API_KEY => mock mode
-uvicorn api.main:app --reload --port 8000
-
-# frontend
-cd web
-npm install
-Copy-Item .env.local.example .env.local
-npm run dev                          # http://localhost:5173
-
-# tests
-python -m pytest tests -q
+python -m pip install -r requirements.txt pytest
+npm.cmd --prefix web ci
 ```
+
+From the repository root, run each service in its own PowerShell 7 terminal.
+
+```powershell
+pwsh -File scripts/dev.ps1 api
+pwsh -File scripts/dev.ps1 web
+```
+
+Open the [dashboard](http://127.0.0.1:3000/signup) and create a workspace using a test email and a password of at least eight characters. Submit a task from **Runs** to see the run trace. The local launcher uses a separate SQLite database in `.local/` and a deterministic mock model. It works without Groq, Firebase, Redis, or Docker. The backend exposes [API docs](http://127.0.0.1:8000/docs) and a [readiness check](http://127.0.0.1:8000/ready).
+
+Run `python -m pytest tests -q` and `npm.cmd --prefix web run build` to check the backend and frontend.
 
 ## Authentication
 
-The web UI signs in through **Firebase Auth** (email/password and Google). The
-frontend exchanges the Firebase ID token for a Synapse JWT via
+The web UI supports the built-in email/password and invite flows. To use
+**Firebase Auth** for email/password and Google, set `FIREBASE_PROJECT_ID` on the
+API and the four `NEXT_PUBLIC_FIREBASE_*` variables in `web/.env.local.example`
+on the web build. The frontend exchanges the Firebase ID token for a Synapse JWT via
 `POST /api/v1/auth/firebase`, which verifies the token server-side (RS256
 against Google's public-key metadata, no service account needed) and
 auto-provisions an organization + admin on first sign-in. Invite codes let a
 new sign-up join an existing team.
 
-- Set `FIREBASE_PROJECT_ID` in `.env` (empty disables Firebase auth).
 - REST calls: browser → Next.js middleware (httpOnly cookie → `Authorization`
   header) → rewrite → API.
 - WebSocket: browser → API directly, authenticated with the JWT query param.
