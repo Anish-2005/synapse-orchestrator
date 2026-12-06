@@ -21,6 +21,7 @@ from ..pricing import estimate_cost
 from ..repo import run_repo
 from ..settings import get_settings
 from ..timeutil import utcnow
+from .celery_app import celery_app
 
 log = logging.getLogger("synapse.worker")
 
@@ -128,13 +129,8 @@ def _stream_end(run_id: str, extra: dict) -> None:
     persist_and_publish(event)
 
 
+@celery_app.task(name="synapse.execute_run", ignore_result=True)
 def execute_run(run_id: str) -> None:
     """Celery task (name: synapse.execute_run)."""
     run_orchestration(run_id)
-
-
-# register the Celery task
-from .celery_app import celery_app  # noqa: E402
-
-celery_app.task(name="synapse.execute_run")(execute_run)
 

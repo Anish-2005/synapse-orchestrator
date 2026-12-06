@@ -28,8 +28,9 @@ services:
     environment:
       DATABASE_URL: postgresql://synapse:synapse@db:5432/synapse
       REDIS_URL: redis://redis:6379/0
-      JOB_DISPATCH: auto
-      FRONTEND_URL: http://localhost:3000
+      CELERY_BROKER_URL: redis://redis:6379/1
+      JOB_DISPATCH: celery
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-string}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
@@ -41,6 +42,11 @@ services:
         condition: service_healthy
     ports:
       - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   worker:
     build:
@@ -57,9 +63,7 @@ services:
       GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
     depends_on:
-      db:
-        condition: service_healthy
-      redis:
+      api:
         condition: service_healthy
 
   web:
@@ -73,7 +77,8 @@ services:
       # Server-to-server base: docker network DNS, read at runtime by route handlers.
       INTERNAL_API_URL: http://api:8000
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     ports:
       - "3000:3000"
 
