@@ -6,11 +6,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
+COPY pyproject.toml .
 COPY api ./api
 COPY core ./core
+RUN pip install --no-cache-dir .
 
 RUN useradd --create-home --uid 10001 synapse && chown synapse:synapse /app
 USER synapse

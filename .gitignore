@@ -1,6 +1,8 @@
 # python
 __pycache__/
 *.py[cod]
+*.egg-info/
+/build/
 .venv/
 venv/
 .env
@@ -29,3 +31,5 @@ web/.env.local
 .ruff_cache/
 .vscode/
 .idea/
+
+.vercel

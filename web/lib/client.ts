@@ -57,8 +57,8 @@ export function firebaseErrorMessage(err: unknown): string {
 }
 
 /**
- * Same-origin fetch: the browser sends the httpOnly cookie, middleware turns it
- * into `Authorization: Bearer`, and next.config rewrites proxy to the backend.
+ * The browser sends the session cookie to the Next.js proxy, which supplies
+ * an Authorization header to the API route handler.
  */
 export async function clientFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {

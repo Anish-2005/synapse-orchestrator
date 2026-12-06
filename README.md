@@ -17,9 +17,8 @@ mock LLM mode (zero cost, deterministic).
 - `api/` — FastAPI service: org multi-tenancy, JWT + API keys, run lifecycle,
   event persistence (source of truth) + Redis pub/sub fast path, WebSocket
   streaming, Celery/inline workers, usage & cost aggregation.
-- `web/` — Next.js (App Router) dashboard: live agent-graph streaming over
-  WebSocket, run history, usage, org admin. Firebase Auth (email/password +
-  Google).
+- `web/` — Next.js (App Router) dashboard: live agent graph, run history,
+  usage, org admin, and email/password sign-in with optional Firebase.
 - `tests/` — full offline test suite (mock LLM, SQLite, inline dispatch).
 
 ## Run locally on Windows
@@ -45,7 +44,7 @@ Run `python -m pytest tests -q` and `npm.cmd --prefix web run build` to check th
 ## Authentication
 
 The web UI supports the built-in email/password and invite flows. To use
-**Firebase Auth** for email/password and Google, set `FIREBASE_PROJECT_ID` on the
+**Firebase Auth** for email/password, set `FIREBASE_PROJECT_ID` on the
 API and the four `NEXT_PUBLIC_FIREBASE_*` variables in `web/.env.local.example`
 on the web build. The frontend exchanges the Firebase ID token for a Synapse JWT via
 `POST /api/v1/auth/firebase`, which verifies the token server-side (RS256
@@ -54,7 +53,7 @@ auto-provisions an organization + admin on first sign-in. Invite codes let a
 new sign-up join an existing team.
 
 - REST calls: browser → Next.js proxy (httpOnly cookie → `Authorization`
-  header) → rewrite → API.
+  header) → API.
 - WebSocket: the browser uses the same HTTP-only session cookie. The API checks
   the browser's origin against `FRONTEND_URL`. Non-browser clients can send a
   bearer token using the `token` query parameter.
@@ -86,7 +85,26 @@ and submit a run. Check [API readiness](http://localhost:8000/ready) and use
 `docker compose logs -f api worker web` to follow execution. Stop the stack
 with `docker compose down`.
 
-## Public deployment
+## Deploy on Vercel
+
+Use the repository root as the Vercel project root and select the **Services**
+framework preset. The checked-in `vercel.toml` serves Next.js and binds the
+FastAPI service through an internal URL. The dashboard polls for persisted run
+events on Vercel. The Python worker runs through Vercel Queues.
+
+- Set `DATABASE_URL` to a PostgreSQL connection string from your chosen provider.
+  A Vercel integration can supply it as `POSTGRES_URL` instead.
+- Add a unique, sensitive `JWT_SECRET` with at least 32 characters and keep
+  Vercel OIDC enabled for the queue publisher.
+- Add `GROQ_API_KEY` if you want live model output. A deployment without a model
+  key uses the deterministic mock.
+
+Add the variables to the Production environment before deploying with
+`vercel deploy --prod`. Check `/ready`, then create a workspace and submit a run
+from the dashboard. Configure a separate database and signing secret for
+preview deployments if you want previews to run end to end.
+
+## Public Docker deployment
 
 Deploy to a Docker host with ports 80 and 443 open. Point the intended hostname
 at that host. Caddy serves HTTPS and forwards WebSockets on the same hostname.

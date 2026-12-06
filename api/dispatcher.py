@@ -1,7 +1,8 @@
-"""Run dispatch: route a run_id to either the Celery queue or an inline thread.
+"""Dispatch a run to a configured queue or a local background thread.
 
 Mode selection (from settings.dispatch_mode):
   - "celery"  -> send task to the Redis-backed Celery broker (full stack)
+  - "vercel"  -> send task to the Vercel Queue subscriber
   - "inline"  -> run in a daemon thread inside the API process (dev / tests)
 """
 from __future__ import annotations
@@ -12,10 +13,18 @@ import threading
 from .settings import get_settings
 
 log = logging.getLogger("synapse.dispatch")
+RUN_QUEUE_TOPIC = "synapse-runs"
 
 
 def dispatch_run(run_id: str) -> str:
     mode = get_settings().dispatch_mode
+    if mode == "vercel":
+        from vercel.queue.sync import QueueClient
+
+        result = QueueClient().send(RUN_QUEUE_TOPIC, {"run_id": run_id}, idempotency_key=run_id)
+        log.info("dispatched run to Vercel Queues", extra={"run_id": run_id, "message_id": result})
+        return "queued"
+
     if mode == "celery":
         from .workers.tasks import execute_run
 
