@@ -6,7 +6,7 @@ interface GoogleSignInButtonProps {
 
 export function GoogleSignInButton({ busy, disabled, onClick }: GoogleSignInButtonProps) {
   return (
-    <button type="button" className="btn" disabled={disabled} onClick={onClick}>
+    <button type="button" className="btn google-btn" disabled={disabled} onClick={onClick}>
       {busy ? (
         <>
           <span className="spinner" aria-hidden="true" /> Opening Google…

@@ -1,9 +1,11 @@
 import { OrgAdminPanel } from "@/components/OrgAdminPanel";
 import { IconBuilding, IconShield } from "@/components/icons";
 import { ApiError, fetchApiKeys, fetchInvites, fetchOrg } from "@/lib/server";
+import { asUtcTimestamp } from "@/lib/date";
 import type { ApiKeyOut, InviteOut, OrgOut } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Settings" };
 
 function initials(name: string): string {
   return name.trim().slice(0, 2).toUpperCase() || "?";
@@ -25,7 +27,7 @@ export default async function OrgPage() {
       <div className="page">
         <header className="page-head">
           <div>
-            <h1 className="page-title">Organization</h1>
+            <h1 className="page-title">Workspace settings</h1>
             <p className="page-desc">Workspace settings, members, and credentials.</p>
           </div>
         </header>
@@ -42,14 +44,12 @@ export default async function OrgPage() {
     );
   }
 
-  const memberCount = org.members.length;
-
   return (
     <div className="page">
       <header className="page-head">
         <div>
-          <h1 className="page-title">{org.name}</h1>
-          <p className="page-desc">Workspace settings, members, and API credentials.</p>
+          <h1 className="page-title">Workspace settings</h1>
+          <p className="page-desc">Manage members, API credentials, and execution limits for {org.name}.</p>
         </div>
       </header>
 
@@ -59,15 +59,16 @@ export default async function OrgPage() {
       {/* Members roster */}
       <section className="card org-card">
         <div className="card-head">
-          <div className="card-title">
+          <h2 className="card-title">
             <span className="card-title-icon">
               <IconBuilding width={14} height={14} />
             </span>
             Members
-          </div>
+          </h2>
+          <span className="muted">{org.members.length} {org.members.length === 1 ? "member" : "members"}</span>
         </div>
         <div className="table-wrap">
-          <table className="table">
+          <table className="table" aria-label="Workspace members">
             <thead>
               <tr>
                 <th>Member</th>
@@ -92,11 +93,12 @@ export default async function OrgPage() {
                       {m.role}
                     </span>
                   </td>
-                  <td className="muted mono" style={{ fontSize: 12 }}>
-                    {new Date(m.created_at).toLocaleDateString(undefined, {
+                  <td className="muted mono">
+                    {new Date(asUtcTimestamp(m.created_at)).toLocaleDateString("en", {
                       month: "short",
                       day: "numeric",
                       year: "numeric",
+                      timeZone: "UTC",
                     })}
                   </td>
                 </tr>

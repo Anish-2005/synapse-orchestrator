@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { clientFetch } from "@/lib/client";
+import { asUtcTimestamp } from "@/lib/date";
 import type { ApiKeyCreatedOut, ApiKeyOut, InviteOut, OrgOut } from "@/lib/types";
 import { IconCheck, IconCopy, IconKey, IconPlus, IconShield, IconSettings, IconUsers } from "./icons";
 
@@ -13,6 +15,7 @@ interface OrgAdminPanelProps {
 }
 
 export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys }: OrgAdminPanelProps) {
+  const router = useRouter();
   const [orgName, setOrgName] = useState(org.name);
   const [rateLimit, setRateLimit] = useState(String(org.rate_limit_per_min));
   const [maxConcurrent, setMaxConcurrent] = useState(String(org.max_concurrent_runs));
@@ -42,6 +45,7 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
         }),
       });
       setSaved(true);
+      router.refresh();
       setTimeout(() => setSaved(false), 2500);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save settings");
@@ -70,8 +74,13 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
       return;
     }
     setConfirmRevokeInvite(null);
-    await clientFetch(`/api/v1/org/invites/${id}`, { method: "DELETE" });
-    setInvites((prev) => prev.map((i) => (i.id === id ? { ...i, used_at: i.used_at ?? "now" } : i)));
+    setError("");
+    try {
+      await clientFetch(`/api/v1/org/invites/${id}`, { method: "DELETE" });
+      setInvites((prev) => prev.filter((invite) => invite.id !== id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to revoke invite");
+    }
   };
 
   const createKey = async (e: React.FormEvent) => {
@@ -109,8 +118,13 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
       return;
     }
     setConfirmRevokeKey(null);
-    await clientFetch(`/api/v1/api-keys/${id}`, { method: "DELETE" });
-    setKeys((prev) => prev.map((k) => (k.id === id ? { ...k, revoked_at: k.revoked_at ?? "now" } : k)));
+    setError("");
+    try {
+      await clientFetch(`/api/v1/api-keys/${id}`, { method: "DELETE" });
+      setKeys((prev) => prev.map((key) => key.id === id ? { ...key, revoked_at: new Date().toISOString() } : key));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to revoke API key");
+    }
   };
 
   const copy = async (text: string) => {
@@ -119,17 +133,17 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
       setCopied(text);
       setTimeout(() => setCopied(null), 1600);
     } catch {
-      /* clipboard unavailable */
+      setError("Clipboard unavailable. Select and copy the value manually.");
     }
   };
 
-  const activeInvites = invites.filter((i) => !i.used_at);
+  const activeInvites = invites.filter((i) => !i.used_at && Date.parse(asUtcTimestamp(i.expires_at)) > Date.now());
 
   return (
     <>
       {/* Global error banner */}
       {error && (
-        <div className="org-error-banner">
+        <div className="error org-error-banner" role="alert">
           {error}
         </div>
       )}
@@ -138,17 +152,17 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
       <form className="card org-card" onSubmit={saveSettings}>
         <div className="card-head">
           <div>
-            <div className="card-title">
+            <h2 className="card-title">
               <span className="card-title-icon">
                 <IconSettings width={14} height={14} />
               </span>
-              Workspace Settings
-            </div>
+              General settings
+            </h2>
             <div className="card-desc">Name, rate limits, and concurrency controls</div>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div className="toolbar">
             {saved && (
-              <span className="org-saved-hint">
+              <span className="org-saved-hint" role="status">
                 <IconCheck width={12} height={12} /> Saved
               </span>
             )}
@@ -208,22 +222,22 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
       <section className="card org-card">
         <div className="card-head">
           <div>
-            <div className="card-title">
+            <h2 className="card-title">
               <span className="card-title-icon">
                 <IconUsers width={14} height={14} />
               </span>
-              Team Invites
-            </div>
+              Team invites
+            </h2>
             <div className="card-desc">
               {activeInvites.length} active invite{activeInvites.length !== 1 ? "s" : ""}
             </div>
           </div>
           <div className="org-invite-actions">
             <button type="button" className="btn ghost small" onClick={() => createInvite("member")}>
-              <IconPlus width={12} height={12} /> Member
+              <IconPlus width={12} height={12} /> Invite member
             </button>
             <button type="button" className="btn ghost small" onClick={() => createInvite("admin")}>
-              <IconShield width={12} height={12} /> Admin
+              <IconShield width={12} height={12} /> Invite admin
             </button>
           </div>
         </div>
@@ -231,17 +245,17 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
         {activeInvites.length === 0 ? (
           <div className="org-empty">
             <span className="org-empty-icon"><IconUsers width={16} height={16} /></span>
-            <span>No active invites. Generate an invite link to onboard teammates.</span>
+            <span>No active invites. Create a code for a teammate to use at signup.</span>
           </div>
         ) : (
           <div className="table-wrap">
-            <table className="table">
+            <table className="table" aria-label="Active team invites">
               <thead>
                 <tr>
                   <th>Code</th>
                   <th>Role</th>
                   <th>Expires</th>
-                  <th className="row-actions" style={{ width: 0 }} />
+                  <th className="row-actions"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -256,8 +270,8 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
                       </span>
                     </td>
                     <td className="muted" style={{ fontSize: 12 }}>
-                      {new Date(i.expires_at).toLocaleDateString(undefined, {
-                        month: "short", day: "numeric", year: "numeric",
+                      {new Date(asUtcTimestamp(i.expires_at)).toLocaleDateString("en", {
+                        month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
                       })}
                     </td>
                     <td className="row-actions row-reveal">
@@ -283,12 +297,12 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
       <section className="card org-card">
         <div className="card-head">
           <div>
-            <div className="card-title">
+            <h2 className="card-title">
               <span className="card-title-icon">
                 <IconKey width={14} height={14} />
               </span>
-              API Keys
-            </div>
+              API keys
+            </h2>
             <div className="card-desc">Programmatic access for CI/CD, SDK integrations, and automation</div>
           </div>
         </div>
@@ -298,7 +312,7 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
           <div className="org-secret-reveal">
             <div className="org-secret-label">
               <IconKey width={12} height={12} />
-              Secret key — copy now, it cannot be shown again
+              Copy this secret key now. It is shown only once.
             </div>
             <div className="org-secret-row">
               <code className="org-secret-code">{onceKey}</code>
@@ -317,8 +331,7 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
             className="org-field-input"
             value={newKeyName}
             onChange={(e) => setNewKeyName(e.target.value)}
-            placeholder="Key label — e.g. production-worker, ci-runner"
-            aria-label="API key label"
+            placeholder="Key label, e.g. ci-runner"
           />
           <button className="btn primary small" disabled={!newKeyName.trim()}>
             <IconPlus width={12} height={12} /> Create key
@@ -332,7 +345,7 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
           </div>
         ) : (
           <div className="table-wrap">
-            <table className="table">
+            <table className="table" aria-label="Workspace API keys">
               <thead>
                 <tr>
                   <th>Label</th>
@@ -340,7 +353,7 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
                   <th>Role</th>
                   <th>Last Used</th>
                   <th>Status</th>
-                  <th className="row-actions" style={{ width: 0 }} />
+                  <th className="row-actions"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -353,8 +366,8 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
                     </td>
                     <td className="muted" style={{ fontSize: 12 }}>
                       {k.last_used_at
-                        ? new Date(k.last_used_at).toLocaleString(undefined, {
-                            month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+                        ? new Date(asUtcTimestamp(k.last_used_at)).toLocaleString("en", {
+                            month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC",
                           })
                         : "Never"}
                     </td>
