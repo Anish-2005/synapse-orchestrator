@@ -1,6 +1,7 @@
+import Link from "next/link";
+
 import { OrgAdminPanel } from "@/components/OrgAdminPanel";
 import { PageHeading } from "@/components/PageHeading";
-import { IconBuilding, IconKey, IconSettings, IconShield, IconUsers } from "@/components/icons";
 import { ApiError, fetchApiKeys, fetchInvites, fetchOrg } from "@/lib/server";
 import { asUtcTimestamp } from "@/lib/date";
 import type { ApiKeyOut, InviteOut, OrgOut } from "@/lib/types";
@@ -27,14 +28,10 @@ export default async function OrgPage() {
     return (
       <div className="page settings-page">
         <PageHeading title="Workspace settings" />
-        <section className="card org-card">
-          <div className="org-access-denied">
-            <span className="org-denied-icon">
-              <IconShield width={20} height={20} />
-            </span>
-            <p className="org-denied-title">Restricted access</p>
-            <p className="org-denied-sub">This area is only accessible to organization administrators.</p>
-          </div>
+        <section className="card org-access-denied" aria-labelledby="settings-access-title">
+          <h2 id="settings-access-title">Administrator access required</h2>
+          <p>Workspace settings are available to administrators.</p>
+          <Link href="/runs" className="link">Back to runs</Link>
         </section>
       </div>
     );
@@ -45,33 +42,20 @@ export default async function OrgPage() {
       <PageHeading title="Workspace settings" />
 
       <div className="settings-layout">
-        <aside className="settings-index">
-          <div className="workspace-overview">
-            <svg viewBox="0 0 30 30" width="30" height="30" fill="none" aria-hidden="true">
-              <path d="M15 3 26 9v12l-11 6-11-6V9l11-6Z" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round" />
-              <path d="m4 9 11 6 11-6M15 15v12M15 3v12m-11 6 11-6 11 6" stroke="currentColor" strokeWidth="1.15" opacity=".72" />
-              <circle cx="15" cy="15" r="2" fill="currentColor" />
-            </svg>
-            <span>Workspace</span>
-            <strong>{org.name}</strong>
-          </div>
-          <nav aria-label="Settings sections">
-            <a href="#general-settings"><IconSettings width={16} height={16} /> General</a>
-            <a href="#team-invites"><IconUsers width={16} height={16} /> Team invites</a>
-            <a href="#api-keys"><IconKey width={16} height={16} /> API keys</a>
-            <a href="#workspace-members"><IconBuilding width={16} height={16} /> Members</a>
-          </nav>
-        </aside>
+        <nav className="settings-index" aria-label="Settings sections">
+          <a href="#general-settings">General</a>
+          <a href="#team-invites">Team invites</a>
+          <a href="#api-keys">API keys</a>
+          <a href="#workspace-members">Members</a>
+        </nav>
         <div className="settings-body">
           <OrgAdminPanel org={org} invites={invites} keys={keys} />
-          <section className="card org-card" id="workspace-members" aria-labelledby="members-heading">
-            <div className="card-head">
-              <h2 className="card-title" id="members-heading">
-                Members
-              </h2>
-              <span className="muted">{org.members.length} {org.members.length === 1 ? "member" : "members"}</span>
+          <section className="org-card" id="workspace-members" aria-labelledby="members-heading" tabIndex={-1}>
+            <div className="org-section-head">
+              <h2 id="members-heading">Members</h2>
+              <span className="org-section-count">{org.members.length} {org.members.length === 1 ? "member" : "members"}</span>
             </div>
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable workspace members">
               <table className="table" aria-label="Workspace members">
                 <thead>
                   <tr>
@@ -85,7 +69,7 @@ export default async function OrgPage() {
                     <tr key={m.id}>
                       <td>
                         <span className="member-row">
-                          <span className="member-avatar">{initials(m.name || m.email || "?")}</span>
+                          <span className="member-avatar" aria-hidden="true">{initials(m.name || m.email || "?")}</span>
                           <span className="member-info">
                             <span className="member-name">{m.name || "—"}</span>
                             <span className="member-email">{m.email}</span>

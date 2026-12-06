@@ -1,12 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 
 import { clientFetch } from "@/lib/client";
 import { asUtcTimestamp } from "@/lib/date";
 import type { ApiKeyCreatedOut, ApiKeyOut, InviteOut, OrgOut } from "@/lib/types";
-import { IconCheck, IconCopy, IconKey, IconPlus, IconShield } from "./icons";
+import { IconCheck, IconCopy, IconKey } from "./icons";
 
 interface OrgAdminPanelProps {
   org: OrgOut;
@@ -15,7 +14,6 @@ interface OrgAdminPanelProps {
 }
 
 export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys }: OrgAdminPanelProps) {
-  const router = useRouter();
   const [orgName, setOrgName] = useState(org.name);
   const [rateLimit, setRateLimit] = useState(String(org.rate_limit_per_min));
   const [maxConcurrent, setMaxConcurrent] = useState(String(org.max_concurrent_runs));
@@ -25,18 +23,26 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
   const [onceKey, setOnceKey] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [savedSettings, setSavedSettings] = useState(org);
+  const [inviteRole, setInviteRole] = useState("member");
+  const [creatingInvite, setCreatingInvite] = useState(false);
+  const [creatingKey, setCreatingKey] = useState(false);
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const [confirmRevokeKey, setConfirmRevokeKey] = useState<string | null>(null);
   const [confirmRevokeInvite, setConfirmRevokeInvite] = useState<string | null>(null);
+  const hasChanges = orgName.trim() !== savedSettings.name
+    || Number(rateLimit) !== savedSettings.rate_limit_per_min
+    || Number(maxConcurrent) !== savedSettings.max_concurrent_runs;
 
   const saveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy || !hasChanges) return;
     setError("");
     setSaved(false);
     setBusy(true);
     try {
-      await clientFetch<OrgOut>("/api/v1/org", {
+      const updated = await clientFetch<OrgOut>("/api/v1/org", {
         method: "PATCH",
         body: JSON.stringify({
           name: orgName.trim() || undefined,
@@ -44,8 +50,11 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
           max_concurrent_runs: Number(maxConcurrent),
         }),
       });
+      setSavedSettings(updated);
+      setOrgName(updated.name);
+      setRateLimit(String(updated.rate_limit_per_min));
+      setMaxConcurrent(String(updated.max_concurrent_runs));
       setSaved(true);
-      router.refresh();
       setTimeout(() => setSaved(false), 2500);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save settings");
@@ -54,16 +63,21 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
     }
   };
 
-  const createInvite = async (role: string) => {
+  const createInvite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (creatingInvite) return;
     setError("");
+    setCreatingInvite(true);
     try {
       const invite = await clientFetch<InviteOut>("/api/v1/org/invites", {
         method: "POST",
-        body: JSON.stringify({ role }),
+        body: JSON.stringify({ role: inviteRole }),
       });
       setInvites((prev) => [...prev, invite]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create invite");
+    } finally {
+      setCreatingInvite(false);
     }
   };
 
@@ -86,7 +100,8 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
   const createKey = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    if (!newKeyName.trim()) return;
+    if (creatingKey || !newKeyName.trim()) return;
+    setCreatingKey(true);
     try {
       const created = await clientFetch<ApiKeyCreatedOut>("/api/v1/api-keys", {
         method: "POST",
@@ -108,6 +123,8 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
       setOnceKey(created.key);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create API key");
+    } finally {
+      setCreatingKey(false);
     }
   };
 
@@ -141,29 +158,22 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
 
   return (
     <>
-      {/* Global error banner */}
       {error && (
         <div className="error org-error-banner" role="alert">
           {error}
         </div>
       )}
 
-      {/* ── Settings ─────────────────────────────────── */}
-      <form className="card org-card" id="general-settings" onSubmit={saveSettings}>
-        <div className="card-head">
-          <div>
-            <h2 className="card-title">
-
-              General settings
-            </h2>
-          </div>
+      <form className="org-card" id="general-settings" aria-labelledby="general-settings-heading" onSubmit={saveSettings} tabIndex={-1}>
+        <div className="org-section-head">
+          <h2 id="general-settings-heading">General settings</h2>
           <div className="toolbar">
             {saved && (
               <span className="org-saved-hint" role="status">
                 <IconCheck width={12} height={12} /> Saved
               </span>
             )}
-            <button className="btn primary small" disabled={busy}>
+            <button type="submit" className="btn primary small" disabled={busy || !hasChanges}>
               {busy ? <><span className="spinner" /> Saving…</> : "Save changes"}
             </button>
           </div>
@@ -171,22 +181,18 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
 
         <div className="org-settings-grid">
           <div className="org-field">
-            <label htmlFor="org-name-input" className="org-field-label">
-              <span>Workspace name</span>
-            </label>
+            <label htmlFor="org-name-input" className="org-field-label">Workspace name</label>
             <input
               id="org-name-input"
               className="org-field-input"
               value={orgName}
               onChange={(e) => setOrgName(e.target.value)}
-              placeholder="e.g. Acme Corp"
+              disabled={busy}
+              required
             />
           </div>
           <div className="org-field">
-            <label htmlFor="rate-limit-input" className="org-field-label">
-              <span>Rate limit</span>
-              <span className="org-field-hint">req / min</span>
-            </label>
+            <label htmlFor="rate-limit-input" className="org-field-label">Requests per minute</label>
             <input
               id="rate-limit-input"
               className="org-field-input"
@@ -195,13 +201,12 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
               max={10000}
               value={rateLimit}
               onChange={(e) => setRateLimit(e.target.value)}
+              disabled={busy}
+              required
             />
           </div>
           <div className="org-field">
-            <label htmlFor="max-concurrent-input" className="org-field-label">
-              <span>Max concurrent runs</span>
-              <span className="org-field-hint">parallel</span>
-            </label>
+            <label htmlFor="max-concurrent-input" className="org-field-label">Max concurrent runs</label>
             <input
               id="max-concurrent-input"
               className="org-field-input"
@@ -210,40 +215,32 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
               max={100}
               value={maxConcurrent}
               onChange={(e) => setMaxConcurrent(e.target.value)}
+              disabled={busy}
+              required
             />
           </div>
         </div>
       </form>
 
-      {/* ── Team Invites ─────────────────────────────── */}
-      <section className="card org-card" id="team-invites">
-        <div className="card-head">
-          <div>
-            <h2 className="card-title">
-
-              Team invites
-            </h2>
-            <div className="card-desc">
-              {activeInvites.length} active invite{activeInvites.length !== 1 ? "s" : ""}
-            </div>
-          </div>
-          <div className="org-invite-actions">
-            <button type="button" className="btn ghost small" onClick={() => createInvite("member")}>
-              <IconPlus width={12} height={12} /> Invite member
+      <section className="org-card" id="team-invites" aria-labelledby="invites-heading" tabIndex={-1}>
+        <div className="org-section-head">
+          <h2 id="invites-heading">Team invites</h2>
+          <form className="org-invite-actions" onSubmit={createInvite}>
+            <label htmlFor="invite-role" className="sr-only">Invite role</label>
+            <select id="invite-role" value={inviteRole} onChange={(event) => setInviteRole(event.target.value)} disabled={creatingInvite}>
+              <option value="member">Member</option>
+              <option value="admin">Admin</option>
+            </select>
+            <button type="submit" className="btn small" disabled={creatingInvite}>
+              {creatingInvite ? "Creating…" : "Create invite"}
             </button>
-            <button type="button" className="btn ghost small" onClick={() => createInvite("admin")}>
-              <IconShield width={12} height={12} /> Invite admin
-            </button>
-          </div>
+          </form>
         </div>
 
         {activeInvites.length === 0 ? (
-          <div className="org-empty">
-
-            <span>No active invites.</span>
-          </div>
+          <p className="org-empty">No active invites.</p>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable active team invites">
             <table className="table" aria-label="Active team invites">
               <thead>
                 <tr>
@@ -277,7 +274,7 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
                         className={`btn small ${confirmRevokeInvite === i.id ? "danger" : "ghost"}`}
                         onClick={() => revokeInvite(i.id)}
                       >
-                        {confirmRevokeInvite === i.id ? "Confirm?" : "Revoke"}
+                        {confirmRevokeInvite === i.id ? "Confirm revoke" : "Revoke"}
                       </button>
                     </td>
                   </tr>
@@ -288,15 +285,23 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
         )}
       </section>
 
-      {/* ── API Keys ─────────────────────────────────── */}
-      <section className="card org-card" id="api-keys">
-        <div className="card-head">
-          <div>
-            <h2 className="card-title">
-
-              API keys
-            </h2>
-          </div>
+      <section className="org-card" id="api-keys" aria-labelledby="api-keys-heading" tabIndex={-1}>
+        <div className="org-section-head">
+          <h2 id="api-keys-heading">API keys</h2>
+          <form className="org-key-form" onSubmit={createKey}>
+            <label htmlFor="new-key-name" className="sr-only">API key label</label>
+            <input
+              id="new-key-name"
+              value={newKeyName}
+              onChange={(e) => setNewKeyName(e.target.value)}
+              placeholder="Key label"
+              disabled={creatingKey}
+              required
+            />
+            <button type="submit" className="btn small" disabled={creatingKey || !newKeyName.trim()}>
+              {creatingKey ? "Creating…" : "Create key"}
+            </button>
+          </form>
         </div>
 
         {/* Once-shown secret key reveal */}
@@ -315,28 +320,10 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
           </div>
         )}
 
-        {/* Create new key */}
-        <form className="org-key-form" onSubmit={createKey}>
-          <label htmlFor="new-key-name" className="sr-only">API key label</label>
-          <input
-            id="new-key-name"
-            className="org-field-input"
-            value={newKeyName}
-            onChange={(e) => setNewKeyName(e.target.value)}
-            placeholder="Key label, e.g. ci-runner"
-          />
-          <button className="btn primary small" disabled={!newKeyName.trim()}>
-            <IconPlus width={12} height={12} /> Create key
-          </button>
-        </form>
-
         {keys.length === 0 ? (
-          <div className="org-empty">
-
-            <span>No API keys.</span>
-          </div>
+          <p className="org-empty">No API keys.</p>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable workspace API keys">
             <table className="table" aria-label="Workspace API keys">
               <thead>
                 <tr>
