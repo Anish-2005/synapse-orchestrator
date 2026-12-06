@@ -7,6 +7,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import List, Optional, Tuple
 
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from ..models import Run
@@ -45,9 +46,14 @@ def list_by_org(
     if status:
         query = query.filter(Run.status == status)
     if search and search.strip():
-        query = query.filter(Run.task.ilike(f"%{search.strip()}%"))
+        term = search.strip()
+        query = query.filter(or_(
+            Run.task.icontains(term, autoescape=True),
+            Run.model.icontains(term, autoescape=True),
+            Run.id.icontains(term, autoescape=True),
+        ))
     total = query.count()
-    rows = query.order_by(Run.created_at.desc()).offset(offset).limit(limit).all()
+    rows = query.order_by(Run.created_at.desc(), Run.id.desc()).offset(offset).limit(limit).all()
     return total, rows
 
 

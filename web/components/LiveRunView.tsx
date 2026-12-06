@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { planFor, statusesFor } from "@/components/graph-utils";
@@ -61,12 +62,18 @@ function eventSummary(e: SynapseEvent): string {
 }
 
 export function LiveRunView({ run }: { run: RunDetailOut }) {
+  const router = useRouter();
   const { events, connected, ended, reconnecting } = useRunStream(run.id);
+  const isActive = ACTIVE.includes(run.status);
   const [selected, setSelected] = useState(0);
   const [cancelling, setCancelling] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelError, setCancelError] = useState("");
   const [eventCategory, setEventCategory] = useState<"all" | "agents" | "verdicts">("all");
+
+  useEffect(() => {
+    if (ended && isActive) router.refresh();
+  }, [ended, isActive, router]);
 
   const iterations = useMemo(() => {
     const n = Math.max(run.current_iteration, ...events.map((e) => (e.payload.iteration as number) ?? 0));
@@ -138,14 +145,13 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
     setConfirmCancel(false);
     try {
       await clientFetch(`/api/v1/runs/${run.id}`, { method: "DELETE" });
+      router.refresh();
     } catch (err) {
       setCancelError(err instanceof Error ? err.message : "Cancel failed");
     } finally {
       setCancelling(false);
     }
   };
-
-  const isActive = ACTIVE.includes(run.status);
 
   return (
     <>
@@ -162,8 +168,8 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
           </div>
           <div className="live-hint">
             {isActive && (connected ? <span className="pulse-dot" /> : <span className="pulse-dot dim" />)}
-            <span className="muted">
-              {ended ? "stream closed" : connected ? "live" : reconnecting ? "reconnecting…" : "connecting…"}
+            <span className="muted" role="status">
+              {ended ? "Trace complete" : connected ? "Live" : reconnecting ? "Reconnecting…" : "Connecting…"}
             </span>
           </div>
         </div>
@@ -174,6 +180,7 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
               <button
                 key={i.iteration_number}
                 className={`chip${selected === i.iteration_number ? " active" : ""}`}
+                aria-pressed={selected === i.iteration_number}
                 onClick={() => setSelected(i.iteration_number)}
               >
                 Iteration {i.iteration_number}
@@ -204,7 +211,7 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
         {isActive && (
           <div className="card-actions">
             <div>
-              {cancelError && <span className="error">{cancelError}</span>}
+              {cancelError && <span className="error" role="alert">{cancelError}</span>}
               {confirmCancel && !cancelError && (
                 <span className="muted" style={{ fontSize: 12 }}>
                   Cancel the run? Agents may lose partial work.

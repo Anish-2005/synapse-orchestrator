@@ -75,10 +75,11 @@ export async function requireSession(): Promise<UserOut> {
   return user;
 }
 
-export const fetchRuns = (status?: string, search?: string) => {
+export const fetchRuns = (status?: string, search?: string, page = 1) => {
   const params = new URLSearchParams();
   if (status) params.set("status", status);
   if (search) params.set("search", search);
+  params.set("page", String(page));
   const qs = params.toString();
   return backend<RunListOut>(`/api/v1/runs${qs ? `?${qs}` : ""}`);
 };

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 
 import { PassedBadge, StatusBadge, formatCost, formatRel, formatTokens } from "@/components/StatusBadge";
@@ -11,31 +11,31 @@ import { IconClock, IconRefresh } from "./icons";
 
 const FILTERS = ["all", "running", "queued", "completed", "failed", "cancelled"] as const;
 
-function matches(run: RunOut, filter: (typeof FILTERS)[number]): boolean {
-  if (filter === "all") return true;
-  if (filter === "running") return run.status === "running" || run.status === "queued";
-  return run.status === filter;
+interface RunListProps {
+  runs: RunOut[];
+  total: number;
+  page: number;
+  pageSize: number;
+  status: string;
+  search: string;
 }
 
-export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
+function historyUrl(status: string, search: string, page = 1) {
+  const params = new URLSearchParams();
+  if (status && status !== "all") params.set("status", status);
+  if (search) params.set("search", search);
+  if (page > 1) params.set("page", String(page));
+  return params.size ? `/runs?${params}` : "/runs";
+}
+
+export function RunList({ runs, total, page, pageSize, status, search }: RunListProps) {
   const router = useRouter();
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
-  const [search, setSearch] = useState("");
+  const [searchInput, setSearchInput] = useState(search);
   const [viewMode, setViewMode] = useState<"table" | "cards">("table");
+  const filter = status || "all";
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
-  const visible = runs
-    .filter((r) => matches(r, filter))
-    .filter((r) => {
-      if (!search.trim()) return true;
-      const q = search.toLowerCase();
-      return (
-        r.task.toLowerCase().includes(q) ||
-        (r.model && r.model.toLowerCase().includes(q)) ||
-        r.id.toLowerCase().includes(q)
-      );
-    });
-
-  const counts = (f: (typeof FILTERS)[number]) => runs.filter((r) => matches(r, f)).length;
+  useEffect(() => setSearchInput(search), [search]);
 
   return (
     <section className="runs-container">
@@ -45,7 +45,7 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
           <div className="data-panel-left">
             <span className="data-panel-title">History</span>
             <span className="data-panel-count">
-              {visible.length} of {total}
+              {total} {total === 1 ? "run" : "runs"}
             </span>
           </div>
 
@@ -56,6 +56,7 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
                 type="button"
                 className={`view-toggle-btn${viewMode === "table" ? " active" : ""}`}
                 onClick={() => setViewMode("table")}
+                aria-pressed={viewMode === "table"}
                 title="Table view"
               >
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -68,6 +69,7 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
                 type="button"
                 className={`view-toggle-btn${viewMode === "cards" ? " active" : ""}`}
                 onClick={() => setViewMode("cards")}
+                aria-pressed={viewMode === "cards"}
                 title="Grid view"
               >
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -88,22 +90,24 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
 
         {/* Filters and Search Bar */}
         <div className="data-panel-controls">
-          <div className="segment" role="tablist" aria-label="Filter runs">
+          <div className="segment" role="group" aria-label="Filter by status">
             {FILTERS.map((f) => (
               <button
                 key={f}
-                role="tab"
-                aria-selected={filter === f}
+                type="button"
+                aria-pressed={filter === f}
                 className={filter === f ? "active" : ""}
-                onClick={() => setFilter(f)}
+                onClick={() => router.push(historyUrl(f, search))}
               >
                 <span className="filter-name">{f}</span>
-                <span className="filter-count">{counts(f)}</span>
               </button>
             ))}
           </div>
 
-          <div className="search-wrap">
+          <form className="search-wrap" role="search" onSubmit={(event) => {
+            event.preventDefault();
+            router.push(historyUrl(status, searchInput.trim()));
+          }}>
             <svg
               className="search-icon"
               width="13"
@@ -118,53 +122,33 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
             </svg>
             <input
               type="search"
-              placeholder="Search by objective, model, or ID..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              aria-label="Filter runs"
+              placeholder="Search task, model, or ID"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              aria-label="Search run history"
               className="search-input"
             />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch("")}
-                className="search-clear-btn"
-                aria-label="Clear search"
-              >
-                ✕
-              </button>
-            )}
-          </div>
+            <button className="btn ghost small" type="submit">Search</button>
+          </form>
         </div>
 
         {/* Content */}
-        {visible.length === 0 ? (
+        {runs.length === 0 ? (
           <div className="empty-state">
             <span className="empty-icon">
               <IconClock width={16} height={16} />
             </span>
             <div className="empty-title">
-              {search ? `No executions matching "${search}"` : "No orchestration records found"}
+              {search || status ? "No matching runs" : "No runs yet"}
             </div>
             <div className="empty-sub">
-              {search
-                ? "Check your filter query or clear the search criteria."
-                : "Submit a mission objective above to execute your first agent cluster."}
+              {search || status ? "Try another search or status." : "Submit a task to start your first run."}
             </div>
-            {search && (
-              <button
-                type="button"
-                className="btn ghost small"
-                onClick={() => setSearch("")}
-                style={{ marginTop: 10 }}
-              >
-                Clear filter
-              </button>
-            )}
+            {(search || status) && <Link className="btn ghost small" href="/runs">Clear filters</Link>}
           </div>
         ) : viewMode === "cards" ? (
           <div className="run-cards-grid">
-            {visible.map((r) => {
+            {runs.map((r) => {
               const pct =
                 r.max_iterations > 0
                   ? Math.min(100, Math.round((r.iterations_completed / r.max_iterations) * 100))
@@ -227,7 +211,7 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
                 </tr>
               </thead>
               <tbody>
-                {visible.map((r) => {
+                {runs.map((r) => {
                   const pct =
                     r.max_iterations > 0
                       ? Math.min(100, Math.round((r.iterations_completed / r.max_iterations) * 100))
@@ -280,6 +264,15 @@ export function RunList({ runs, total }: { runs: RunOut[]; total: number }) {
               </tbody>
             </table>
           </div>
+        )}
+        {(totalPages > 1 || page > 1) && (
+          <nav className="data-panel-controls" aria-label="Run history pages">
+            <span className="muted">Page {page} of {totalPages}</span>
+            <div className="data-panel-actions">
+              {page > 1 && <Link className="btn ghost small" href={historyUrl(status, search, Math.min(page - 1, totalPages))}>Previous</Link>}
+              {page < totalPages && <Link className="btn ghost small" href={historyUrl(status, search, page + 1)}>Next</Link>}
+            </div>
+          </nav>
         )}
       </div>
     </section>

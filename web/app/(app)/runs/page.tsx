@@ -7,10 +7,14 @@ export const dynamic = "force-dynamic";
 export default async function RunsPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ search?: string; status?: string }>;
+  searchParams?: Promise<{ search?: string; status?: string; page?: string }>;
 }) {
   const params = await searchParams;
-  const data = await fetchRuns(params?.status, params?.search);
+  const requestedPage = Number(params?.page ?? 1);
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const search = typeof params?.search === "string" ? params.search.trim() : "";
+  const status = typeof params?.status === "string" && params.status !== "all" ? params.status : "";
+  const data = await fetchRuns(status, search, page);
 
   return (
     <div className="page">
@@ -19,7 +23,7 @@ export default async function RunsPage({
       </header>
 
       <NewRunForm />
-      <RunList runs={data.runs} total={data.total} />
+      <RunList runs={data.runs} total={data.total} page={data.page} pageSize={data.page_size} status={status} search={search} />
     </div>
   );
 }
