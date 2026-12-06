@@ -76,6 +76,24 @@ def _auth_headers(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
 
+def test_dispatch_failure_releases_the_run_slot(client, monkeypatch):
+    from api.routers import runs
+
+    signup = client.post("/api/v1/auth/signup", json={
+        "email": "dispatch@example.com", "name": "Dispatch", "password": "long-test-password",
+    })
+    headers = _auth_headers(signup.json()["access_token"])
+
+    def unavailable(_run_id):
+        raise ConnectionError("Test queue is offline")
+
+    monkeypatch.setattr(runs, "dispatch_run", unavailable)
+    response = client.post("/api/v1/runs", headers=headers, json={"task": "Check queue failure recovery"})
+    assert response.status_code == 503
+    history = client.get("/api/v1/runs", headers=headers).json()["runs"]
+    assert len(history) == 1 and history[0]["status"] == "failed" and history[0]["finished_at"]
+
+
 def test_health():
     with TestClient(app) as c:
         assert c.get("/health").json()["status"] == "ok"
@@ -321,7 +339,7 @@ def test_usage_summary(client):
     assert summary["total_runs"] == 1
     assert summary["runs_passed"] == 1
     assert summary["per_day"] and summary["per_day"][0]["runs"] == 1
-    assert any(m["model"] == "llama-3.3-70b-versatile" for m in summary["per_model"])
+    assert any(m["model"] == "mock" for m in summary["per_model"])
 
 
 def test_usage_summary_exceeds_twenty_runs(client):

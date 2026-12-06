@@ -32,24 +32,18 @@ def run_orchestration(run_id: str) -> None:
     llm.set_usage_sink(usage_sink)
 
     try:
-        db = _db.SessionLocal()
-        try:
+        with _db.SessionLocal() as db:
+            claimed = run_repo.transition(
+                db, run_id, ("queued",), "running", started_at=utcnow(),
+                model=settings.groq_model if settings.groq_api_key else "mock",
+            )
+            if not claimed:
+                log.info("run is no longer queued", extra={"run_id": run_id})
+                return
             run = run_repo.get(db, run_id)
             if run is None:
-                log.warning("run not found, skipping", extra={"run_id": run_id})
                 return
-            if run.status == "cancelled":
-                run.finished_at = utcnow()
-                run.error = "cancelled before start"
-                run_repo.save(db, run)
-                return
-            run.status = "running"
-            run.started_at = utcnow()
-            run.model = settings.groq_model
-            run_repo.save(db, run)
             task, max_iterations = run.task, run.max_iterations
-        finally:
-            db.close()
 
         def cancellation_check() -> bool:
             db2 = _db.SessionLocal()
@@ -78,44 +72,38 @@ def run_orchestration(run_id: str) -> None:
 
         accepted = any(h.get("verdict", {}).get("passed") for h in history)
 
-        db3 = _db.SessionLocal()
-        try:
-            run = run_repo.get(db3, run_id)
-            if run is None:
-                return
-            run.iterations_completed = len(history)
-            run.current_iteration = len(history)
-            run.trace_json = {"task": task, "history": history}
-            run.tokens_in = tokens_in
-            run.tokens_out = tokens_out
-            run.total_tokens = total_tokens
-            run.total_cost = round(total_cost, 6)
-            run.finished_at = utcnow()
-            if run.status == "cancelled":
-                pass  # status stays cancelled; the user asked for it
-            else:
-                run.status = "completed"
-                run.passed = accepted
-                run.final_report = history[-1]["report"] if history else None
-            run_repo.save(db3, run)
-        finally:
-            db3.close()
+        stats = {
+            "iterations_completed": len(history),
+            "current_iteration": len(history),
+            "trace_json": {"task": task, "history": history},
+            "tokens_in": tokens_in,
+            "tokens_out": tokens_out,
+            "total_tokens": total_tokens,
+            "total_cost": round(total_cost, 6),
+        }
+        with _db.SessionLocal() as db:
+            completed = run_repo.transition(
+                db, run_id, ("running",), "completed", passed=accepted, finished_at=utcnow(),
+                final_report=history[-1]["report"] if history else None, **stats,
+            )
+            cancelled = not completed and run_repo.transition(db, run_id, ("cancelled",), "cancelled", **stats)
 
-        _stream_end(run_id, {"status": "completed", "accepted": bool(accepted)})
+        if completed:
+            _stream_end(run_id, {"status": "completed", "accepted": accepted})
+        elif cancelled:
+            _stream_end(run_id, {"status": "cancelled"})
     except Exception as exc:  # noqa: BLE001
         log.exception("orchestration run failed", extra={"run_id": run_id})
         try:
-            db4 = _db.SessionLocal()
-            try:
-                run = run_repo.get(db4, run_id)
-                if run and run.status != "cancelled":
-                    run.status = "failed"
-                    run.error = str(exc)
-                    run.finished_at = utcnow()
-                    run_repo.save(db4, run)
-            finally:
-                db4.close()
-            _stream_end(run_id, {"status": "failed", "error": str(exc)})
+            with _db.SessionLocal() as db:
+                failed = run_repo.transition(
+                    db, run_id, ("running",), "failed", error="The run could not be completed.", finished_at=utcnow(),
+                )
+                run = run_repo.get(db, run_id)
+            if failed:
+                _stream_end(run_id, {"status": "failed", "error": "The run could not be completed."})
+            elif run and run.status == "cancelled":
+                _stream_end(run_id, {"status": "cancelled"})
         except Exception:  # noqa: BLE001
             log.exception("failed to finalize run", extra={"run_id": run_id})
     finally:

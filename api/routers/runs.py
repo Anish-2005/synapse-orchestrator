@@ -23,6 +23,7 @@ from ..schemas import (
     RunListOut,
     RunOut,
 )
+from ..timeutil import utcnow
 
 log = logging.getLogger("synapse.runs")
 router = APIRouter(prefix="/api/v1/runs", tags=["runs"])
@@ -61,7 +62,14 @@ def create_run(
         ),
     )
 
-    dispatch_run(run.id)
+    try:
+        dispatch_run(run.id)
+    except Exception as exc:  # queue or process could be unavailable
+        log.exception("run dispatch failed", extra={"run_id": run.id})
+        if run_repo.transition(
+            db, run.id, ("queued",), "failed", finished_at=utcnow(), error="The run could not be queued."
+        ):
+            raise HTTPException(status_code=503, detail="The run queue is unavailable. Please try again.") from exc
     return RunCreatedOut(run_id=run.id, status=run.status)
 
 
@@ -151,10 +159,8 @@ def cancel_run(run_id: str, principal: Principal = Depends(get_principal), db: S
     run = run_repo.get(db, run_id)
     if run is None or run.org_id != principal.org_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Run not found")
-    if run.status not in ACTIVE_STATUSES:
+    if not run_repo.transition(db, run.id, ACTIVE_STATUSES, "cancelled", finished_at=utcnow()):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Run is not cancellable")
-    run.status = "cancelled"
-    run_repo.save(db, run)
     log.info("run cancelled", extra={"run_id": run_id})
     return {"run_id": run_id, "status": "cancelled"}
 

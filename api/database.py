@@ -4,7 +4,7 @@ from __future__ import annotations
 from functools import lru_cache
 
 from sqlalchemy import create_engine, event
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from .settings import get_settings
@@ -23,9 +23,11 @@ def _sqlite_pragmas(dbapi_connection, _connection_record):
 
 
 def _make_engine() -> Engine:
-    url = get_settings().database_url
+    url = make_url(get_settings().database_url)
+    if url.drivername == "postgresql":
+        url = url.set(drivername="postgresql+psycopg2")
     kwargs: dict = {"pool_pre_ping": True}
-    if url.startswith("sqlite"):
+    if url.get_backend_name() == "sqlite":
         kwargs["connect_args"] = {"check_same_thread": False}
         engine = create_engine(url, **kwargs)
         event.listen(engine, "connect", _sqlite_pragmas)

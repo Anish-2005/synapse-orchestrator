@@ -26,13 +26,7 @@ def _apply_side_effects(db, event: Dict[str, Any]) -> None:
     run_id = event.get("run_id")
     iteration = event.get("iteration")
 
-    if etype == "run.started":
-        run = run_repo.get(db, run_id)
-        if run and run.status == "queued":
-            run.status = "running"
-            run_repo.save(db, run)
-
-    elif etype == "iteration.started" and iteration:
+    if etype == "iteration.started" and iteration:
         _iteration_for(db, run_id, iteration)
         run = run_repo.get(db, run_id)
         if run:

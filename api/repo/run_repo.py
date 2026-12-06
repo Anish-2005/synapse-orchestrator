@@ -23,6 +23,16 @@ def save(db: Session, run: Run) -> Run:
     return run
 
 
+def transition(db: Session, run_id: str, from_statuses: tuple[str, ...], status: str, **values) -> bool:
+    updated = (
+        db.query(Run)
+        .filter(Run.id == run_id, Run.status.in_(from_statuses))
+        .update({**values, "status": status}, synchronize_session="fetch")
+    )
+    db.commit()
+    return updated == 1
+
+
 def list_by_org(
     db: Session,
     org_id: str,
