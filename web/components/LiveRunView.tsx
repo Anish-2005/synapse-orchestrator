@@ -12,7 +12,7 @@ import { CopyButton } from "@/components/CopyButton";
 import { clientFetch } from "@/lib/client";
 import type { IterationOut, RunDetailOut, SynapseEvent } from "@/lib/types";
 import { useRunStream } from "@/lib/useRunStream";
-import { IconActivity, IconClock, IconGitBranch, IconSquare } from "./icons";
+import { IconActivity, IconClock, IconSquare } from "./icons";
 
 const RunGraph = dynamic(() => import("@/components/RunGraph").then((m) => m.RunGraph), {
   ssr: false,
@@ -163,9 +163,6 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
           <div className="card-head">
             <div>
               <h2 className="card-title">
-                <span className="card-title-icon">
-                  <IconGitBranch width={14} height={14} />
-                </span>
                 Workflow
               </h2>
             </div>
@@ -260,9 +257,6 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
           <div className="card-head">
             <div>
               <h2 className="card-title">
-                <span className="card-title-icon">
-                  <IconActivity width={14} height={14} />
-                </span>
                 Reviews
               </h2>
             </div>
@@ -305,9 +299,6 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
           <div className="card-head">
             <div>
               <h2 className="card-title">
-                <span className="card-title-icon">
-                  <IconClock width={14} height={14} />
-                </span>
                 Timeline
               </h2>
             </div>

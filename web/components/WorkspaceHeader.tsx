@@ -8,7 +8,7 @@ import type { UserOut } from "@/lib/types";
 import { Brand } from "./Brand";
 import { CommandPalette } from "./CommandPalette";
 import { ThemeToggle } from "./ThemeToggle";
-import { IconActivity, IconChart, IconLogout, IconSettings } from "./icons";
+import { IconLogout } from "./icons";
 
 export function WorkspaceHeader({ user }: { user: UserOut }) {
   const pathname = usePathname();
@@ -19,9 +19,9 @@ export function WorkspaceHeader({ user }: { user: UserOut }) {
   const name = user.name.trim() || user.email;
   const initials = name.split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
   const navigation = [
-    { href: "/runs", label: "Runs", icon: IconActivity },
-    { href: "/usage", label: "Usage", icon: IconChart },
-    ...(isAdmin ? [{ href: "/org", label: "Settings", icon: IconSettings }] : []),
+    { href: "/runs", label: "Runs" },
+    { href: "/usage", label: "Usage" },
+    ...(isAdmin ? [{ href: "/org", label: "Settings" }] : []),
   ];
 
   async function logout() {
@@ -43,9 +43,9 @@ export function WorkspaceHeader({ user }: { user: UserOut }) {
       <div className="workspace-header-inner">
         <Link href="/runs" className="workspace-home"><Brand /></Link>
         <nav className="workspace-nav" aria-label="Workspace">
-          {navigation.map(({ href, label, icon: Icon }) => (
+          {navigation.map(({ href, label }) => (
             <Link key={href} href={href} aria-current={pathname === href ? "page" : pathname.startsWith(href + "/") ? "location" : undefined}>
-              <Icon width={16} height={16} /><span>{label}</span>
+              {label}
             </Link>
           ))}
         </nav>

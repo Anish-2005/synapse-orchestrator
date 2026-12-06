@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 
 import { formatCost, formatTokens } from "./StatusBadge";
-import { IconArrowRight } from "./icons";
 
 export interface UsageDay {
   date: string;
@@ -52,7 +51,7 @@ export function UsageActivity({ daily, hasRuns }: { daily: UsageDay[]; hasRuns: 
   return (
     <section className="activity-panel" aria-labelledby="activity-title">
       <header className="activity-head">
-        <h2 id="activity-title">Run activity</h2>
+        <h2 id="activity-title">Daily activity</h2>
         <div className="activity-switch" role="group" aria-label="Chart metric">
           {metrics.map(({ key, label }) => (
             <button type="button" key={key} aria-pressed={metricKey === key} onClick={() => {
@@ -66,7 +65,7 @@ export function UsageActivity({ daily, hasRuns }: { daily: UsageDay[]; hasRuns: 
 
       <div className="activity-display">
         <div className="activity-readout">
-          <span className="technical-label"><time dateTime={inspected.date}>{inspected.label}</time> · UTC</span>
+          <span><time dateTime={inspected.date}>{inspected.label}</time> · UTC</span>
           <strong>{metric.format(inspected[metricKey])}</strong>
           <span className="activity-unit">{metric.label === "Spend" ? "Estimated spend" : metric.label}</span>
         </div>
@@ -94,8 +93,7 @@ export function UsageActivity({ daily, hasRuns }: { daily: UsageDay[]; hasRuns: 
             })}
             {!hasRuns && (
               <div className="activity-empty">
-                <span className="activity-empty-marker" aria-hidden="true" />
-                <div><strong>No runs in this period</strong><Link href="/runs#task-input">Start a run <IconArrowRight width={14} height={14} /></Link></div>
+                <div><strong>No runs in this period</strong><Link href="/runs#task-input">Start a run</Link></div>
               </div>
             )}
           </div>

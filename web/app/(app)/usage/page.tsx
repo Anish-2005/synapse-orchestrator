@@ -2,7 +2,6 @@ import Link from "next/link";
 
 import { StatusBadge, formatCost, formatTokens } from "@/components/StatusBadge";
 import { UsageActivity } from "@/components/UsageActivity";
-import { IconClock } from "@/components/icons";
 import { fetchUsage } from "@/lib/server";
 
 export const metadata = { title: "Usage" };
@@ -35,10 +34,8 @@ export default async function UsagePage({ searchParams }: { searchParams?: Promi
       <header className="page-head">
         <div>
           <h1 className="page-title">Usage</h1>
-          <p className="page-desc">Review workflow volume, token consumption, and estimated model spend.</p>
         </div>
         <nav className="usage-period" aria-label="Usage period">
-          <IconClock width={16} height={16} />
           {periods.map((period) => (
             <Link key={period} href={period === 30 ? "/usage" : "/usage?days=" + period} aria-current={days === period ? "page" : undefined}>{period} days</Link>
           ))}
@@ -49,8 +46,7 @@ export default async function UsagePage({ searchParams }: { searchParams?: Promi
         <UsageActivity key={days} daily={daily} hasRuns={runs > 0} />
         <section className="usage-ledger" aria-labelledby="ledger-title">
           <header>
-            <h2 className="technical-label" id="ledger-title">Usage totals</h2>
-            <span className="technical-label">Last {days} days</span>
+            <h2 id="ledger-title">Summary</h2>
           </header>
           <dl>
             <div className="ledger-primary"><dt>Estimated spend</dt><dd>{formatCost(cost)}</dd><span>{runs ? formatCost(cost / runs) + " per run · USD" : "USD"}</span></div>
@@ -63,7 +59,7 @@ export default async function UsagePage({ searchParams }: { searchParams?: Promi
 
       <div className="usage-breakdown">
         <section className="usage-section">
-          <header><h2>Model usage</h2><span className="technical-label">{usage.per_model.length} {usage.per_model.length === 1 ? "model" : "models"}</span></header>
+          <header><h2>Model usage</h2></header>
           {usage.per_model.length === 0 ? (
             <p className="usage-section-empty">Model totals will appear once a run is recorded.</p>
           ) : (
@@ -82,7 +78,7 @@ export default async function UsagePage({ searchParams }: { searchParams?: Promi
         </section>
 
         <section className="usage-section">
-          <header><h2>Run outcomes</h2><span className="technical-label">{integer(runs)} {runs === 1 ? "run" : "runs"}</span></header>
+          <header><h2>Run outcomes</h2></header>
           {usage.per_status.length === 0 ? (
             <p className="usage-section-empty">Run statuses will appear here as work progresses.</p>
           ) : (

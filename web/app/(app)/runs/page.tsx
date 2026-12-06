@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { NewRunForm } from "@/components/NewRunForm";
 import { RunList } from "@/components/RunList";
-import { IconArrowRight } from "@/components/icons";
 import { fetchRuns, fetchUsage } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
@@ -28,18 +26,12 @@ export default async function RunsPage({
 
   return (
     <div className="page runs-page">
-      <header className="page-head">
-        <div>
-          <h1 className="page-title">Runs</h1>
-          <p className="page-desc">Dispatch a task, follow the agents, and review the result.</p>
-        </div>
-        <Link href="/usage" className="btn ghost">View usage <IconArrowRight width={16} height={16} /></Link>
-      </header>
-      <div className="dispatch-stack">
+      <header className="page-head"><h1 className="page-title">Runs</h1></header>
+      <div className={usage ? "dispatch-stack" : "dispatch-stack single"}>
         <NewRunForm />
         {usage && (
           <section className="run-strip" aria-label="Run activity, last 30 days">
-            <p className="run-strip-title">Last 30 days</p>
+            <header><h2>Activity</h2><span>Last 30 days</span></header>
             <dl>
               <div><dt>Running</dt><dd>{running.toLocaleString("en")}</dd></div>
               <div><dt>Queued</dt><dd>{queued.toLocaleString("en")}</dd></div>
