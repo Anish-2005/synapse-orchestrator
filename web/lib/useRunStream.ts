@@ -5,6 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { clientFetch, wsUrl } from "@/lib/client";
 import type { SynapseEvent } from "@/lib/types";
 
+const POLL_ONLY = process.env.NEXT_PUBLIC_RUN_TRANSPORT === "poll";
+const ACTIVE_STATUSES = new Set(["queued", "running"]);
+const EVENT_PAGE_SIZE = 200;
+
 export interface RunStreamState {
   events: SynapseEvent[];
   connected: boolean;
@@ -29,6 +33,7 @@ export function useRunStream(runId: string | undefined): RunStreamState {
 
     let ws: WebSocket | null = null;
     let disposed = false;
+    const controller = new AbortController();
 
     seen.current = new Set();
     maxEventId.current = 0;
@@ -43,10 +48,12 @@ export function useRunStream(runId: string | undefined): RunStreamState {
     const backfill = async () => {
       try {
         const afterId = maxEventId.current;
-        const freshEvents = await clientFetch<SynapseEvent[]>(
-          `/api/v1/runs/${runId}/events?after_id=${afterId}`
+        const update = await clientFetch<{ status: string; events: SynapseEvent[] }>(
+          `/api/v1/runs/${runId}/updates?after_id=${afterId}`,
+          { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) }
         );
-        if (disposed) return;
+        if (disposed) return null;
+        const freshEvents = update.events;
         if (freshEvents.length > 0) {
           const fresh = freshEvents.filter((event) => !seen.current.has(event.id));
           for (const event of fresh) {
@@ -59,9 +66,34 @@ export function useRunStream(runId: string | undefined): RunStreamState {
           }
           if (fresh.length > 0) setEvents((prev) => [...prev, ...fresh]);
         }
+        return update;
       } catch {
-        /* backend unreachable; reconnection loop will retry */
+        return null;
       }
+    };
+
+    const poll = async () => {
+      if (disposed || endedRef.current) return;
+      const update = await backfill();
+      if (disposed || endedRef.current) return;
+      if (!update) {
+        setConnected(false);
+        scheduleReconnect();
+        return;
+      }
+
+      if (update.events.length < EVENT_PAGE_SIZE && !ACTIVE_STATUSES.has(update.status)) {
+        endedRef.current = true;
+        setConnected(false);
+        setEnded(true);
+        return;
+      }
+
+      setConnected(true);
+      setReconnecting(false);
+      retryAttempt.current = 0;
+      const delay = update.events.length === EVENT_PAGE_SIZE ? 0 : 1_500;
+      retryTimeoutRef.current = setTimeout(poll, delay);
     };
 
     const connect = async () => {
@@ -129,15 +161,18 @@ export function useRunStream(runId: string | undefined): RunStreamState {
       retryAttempt.current += 1;
       retryTimeoutRef.current = setTimeout(() => {
         if (!disposed && !endedRef.current) {
-          connect();
+          if (POLL_ONLY) poll();
+          else connect();
         }
       }, delay);
     };
 
-    connect();
+    if (POLL_ONLY) poll();
+    else connect();
 
     return () => {
       disposed = true;
+      controller.abort();
       if (retryTimeoutRef.current) clearTimeout(retryTimeoutRef.current);
       if (ws) ws.close();
     };

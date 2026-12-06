@@ -120,6 +120,11 @@ class EventOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class RunUpdatesOut(BaseModel):
+    status: str
+    events: list[EventOut]
+
+
 # --- org / members ------------------------------------------------------------
 class OrgOut(BaseModel):
     id: str

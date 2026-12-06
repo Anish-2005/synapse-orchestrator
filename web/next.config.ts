@@ -1,15 +1,12 @@
 import type { NextConfig } from "next";
 
-const API_URL =
-  process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
 const nextConfig: NextConfig = {
   agentRules: false,
   experimental: { agentUpgrade: false },
   outputFileTracingRoot: __dirname,
   output: "standalone",
-  async rewrites() {
-    return [{ source: "/api/v1/:path*", destination: `${API_URL}/api/v1/:path*` }];
+  env: {
+    NEXT_PUBLIC_RUN_TRANSPORT: process.env.NEXT_PUBLIC_RUN_TRANSPORT ?? (process.env.VERCEL === "1" ? "poll" : "websocket"),
   },
 };
 

@@ -24,6 +24,7 @@ from ..schemas import (
     RunDetailOut,
     RunListOut,
     RunOut,
+    RunUpdatesOut,
 )
 from ..settings import get_settings
 from ..timeutil import utcnow
@@ -180,6 +181,19 @@ def list_events(
     if run is None or run.org_id != principal.org_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Run not found")
     return get_events_after(run_id, after_id, limit)
+
+
+@router.get("/{run_id}/updates", response_model=RunUpdatesOut)
+def run_updates(
+    run_id: str,
+    principal: Principal = Depends(get_principal),
+    after_id: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+):
+    run = run_repo.get(db, run_id)
+    if run is None or run.org_id != principal.org_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Run not found")
+    return {"status": run.status, "events": get_events_after(run_id, after_id)}
 
 
 # ---------------------------------------------------------------------------

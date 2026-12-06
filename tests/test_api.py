@@ -161,6 +161,11 @@ def test_run_lifecycle_emits_events_and_persists(client):
     assert "run.rearchitecting" in types
     assert "run.completed" in types
 
+    updates = client.get(f"/api/v1/runs/{run_id}/updates", params={"after_id": events[-2]["id"]}, headers=h)
+    assert updates.status_code == 200
+    assert updates.json()["status"] == "completed"
+    assert updates.json()["events"][0]["id"] == events[-1]["id"]
+
     # run list
     lst = client.get("/api/v1/runs", headers=h).json()
     assert lst["total"] == 1
