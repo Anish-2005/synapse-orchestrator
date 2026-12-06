@@ -336,15 +336,27 @@ def test_firebase_auth_disabled_when_not_configured(client):
     assert r.status_code == 503
 
 
-@pytest.mark.parametrize(("provider", "expected_status"), [("google.com", 403), ("password", 201)])
-def test_firebase_only_accepts_password_sign_in(client, monkeypatch, provider, expected_status):
+@pytest.mark.parametrize(("provider", "verified", "expected_status"), [
+    ("google.com", True, 201),
+    ("google.com", False, 403),
+    ("password", False, 201),
+    ("anonymous", False, 403),
+])
+def test_firebase_sign_in_providers(client, monkeypatch, provider, verified, expected_status):
     from api.routers import auth
 
     monkeypatch.setattr(get_settings(), "firebase_project_id", "test-project")
-    claims = {"email": "firebase@example.com", "firebase": {"sign_in_provider": provider}}
+    claims = {
+        "email": "firebase@example.com", "email_verified": verified,
+        "firebase": {"sign_in_provider": provider},
+    }
     monkeypatch.setattr(auth, "verify_id_token", lambda *_: (claims, None))
     response = client.post("/api/v1/auth/firebase", json={"id_token": "x" * 40})
     assert response.status_code == expected_status
+    if expected_status == 201:
+        session = client.get("/api/v1/auth/me", headers=_auth_headers(response.json()["access_token"]))
+        assert session.status_code == 200
+        assert session.json()["email"] == claims["email"]
 
 
 def test_usage_summary(client):

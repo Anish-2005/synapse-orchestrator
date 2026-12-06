@@ -6,8 +6,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { firebaseEnabled, getFirebaseAuth } from "@/lib/firebase";
+import { firebaseEnabled, firebasePasswordEnabled, getFirebaseAuth, googleIdToken } from "@/lib/firebase";
 import { exchangeFirebaseToken, firebaseErrorMessage, submitCredentials } from "@/lib/client";
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { IconEye, IconEyeOff } from "@/components/icons";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -18,7 +19,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<"password" | "google" | null>(null);
 
   const complete = () => {
     router.push("/runs");
@@ -28,9 +29,9 @@ export default function LoginPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    setBusy(true);
+    setPending("password");
     try {
-      if (firebaseEnabled) {
+      if (firebasePasswordEnabled) {
         const cred = await signInWithEmailAndPassword(getFirebaseAuth(), email.trim(), password);
         await exchangeFirebaseToken(await cred.user.getIdToken());
       } else {
@@ -40,7 +41,20 @@ export default function LoginPage() {
     } catch (err) {
       setError(firebaseErrorMessage(err));
     } finally {
-      setBusy(false);
+      setPending(null);
+    }
+  };
+
+  const signInWithGoogle = async () => {
+    setError("");
+    setPending("google");
+    try {
+      await exchangeFirebaseToken(await googleIdToken());
+      complete();
+    } catch (err) {
+      setError(firebaseErrorMessage(err));
+    } finally {
+      setPending(null);
     }
   };
 
@@ -94,8 +108,8 @@ export default function LoginPage() {
           {error}
         </div>
       )}
-      <button className="btn primary" disabled={busy}>
-        {busy ? (
+      <button className="btn primary" disabled={pending !== null}>
+        {pending === "password" ? (
           <>
             <span className="spinner" /> Signing in…
           </>
@@ -103,6 +117,9 @@ export default function LoginPage() {
           "Sign in"
         )}
       </button>
+      {firebaseEnabled && (
+        <GoogleSignInButton busy={pending === "google"} disabled={pending !== null} onClick={signInWithGoogle} />
+      )}
       <p className="auth-switch">
         No account?{" "}
         <Link href="/signup" className="link">

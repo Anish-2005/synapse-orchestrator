@@ -18,7 +18,7 @@ mock LLM mode (zero cost, deterministic).
   event persistence (source of truth) + Redis pub/sub fast path, WebSocket
   streaming, Celery/inline workers, usage & cost aggregation.
 - `web/` — Next.js (App Router) dashboard: live agent graph, run history,
-  usage, org admin, and email/password sign-in with optional Firebase.
+  usage, org admin, email/password sign-in, and Google sign-in through Firebase.
 - `tests/` — full offline test suite (mock LLM, SQLite, inline dispatch).
 
 ## Run locally on Windows
@@ -37,20 +37,22 @@ pwsh -File scripts/dev.ps1 api
 pwsh -File scripts/dev.ps1 web
 ```
 
-Open the [dashboard](http://127.0.0.1:3000/signup) and create a workspace using a test email and a password of at least eight characters. Submit a task from **Runs** to see the run trace. The local launcher uses a separate SQLite database in `.local/` and a deterministic mock model. It works without Groq, Firebase, Redis, or Docker. The backend exposes [API docs](http://127.0.0.1:8000/docs) and a [readiness check](http://127.0.0.1:8000/ready).
+Open the [dashboard](http://localhost:3000/signup) and continue with Google or create a workspace using a test email and a password of at least eight characters. Firebase authorizes the `localhost` hostname for Google sign-in. Submit a task from **Runs** to see the run trace. The launcher uses a separate SQLite database in `.local/` and a deterministic mock model. Built-in email/password sign-in and mock runs work offline. The backend exposes [API docs](http://127.0.0.1:8000/docs) and a [readiness check](http://127.0.0.1:8000/ready).
 
 Run `python -m pytest tests -q` and `npm.cmd --prefix web run build` to check the backend and frontend.
 
 ## Authentication
 
-The web UI supports the built-in email/password and invite flows. To use
-**Firebase Auth** for email/password, set `FIREBASE_PROJECT_ID` on the
+The web UI supports built-in email/password sign-in, Google sign-in, and invite
+flows. To configure Google sign-in for a deployed environment, enable the Google
+provider in Firebase and authorize the frontend hostname. Then set `FIREBASE_PROJECT_ID` on the
 API and the four `NEXT_PUBLIC_FIREBASE_*` variables in `web/.env.local.example`
 on the web build. The frontend exchanges the Firebase ID token for a Synapse JWT via
 `POST /api/v1/auth/firebase`, which verifies the token server-side (RS256
 against Google's public-key metadata, no service account needed) and
 auto-provisions an organization + admin on first sign-in. Invite codes let a
-new sign-up join an existing team.
+new sign-up join an existing team. Set `NEXT_PUBLIC_FIREBASE_PASSWORD_ENABLED=false`
+to keep Synapse password sign-in alongside Google.
 
 - REST calls: browser → Next.js proxy (httpOnly cookie → `Authorization`
   header) → API.

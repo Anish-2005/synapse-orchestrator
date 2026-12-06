@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { exchangeFirebaseToken, firebaseErrorMessage, submitCredentials } from "@/lib/client";
-import { firebaseEnabled, getFirebaseAuth } from "@/lib/firebase";
+import { firebaseEnabled, firebasePasswordEnabled, getFirebaseAuth, googleIdToken } from "@/lib/firebase";
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { IconEye, IconEyeOff } from "@/components/icons";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -21,7 +22,7 @@ export default function SignupPage() {
   const [orgName, setOrgName] = useState("");
   const [inviteCode, setInviteCode] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<"password" | "google" | null>(null);
 
   const complete = () => {
     router.push("/runs");
@@ -30,17 +31,18 @@ export default function SignupPage() {
 
   const firebaseSignup = async (idToken: string) => {
     const invite = inviteCode.trim();
+    const organization = orgName.trim();
     await exchangeFirebaseToken(idToken, invite
       ? { invite_code: invite }
-      : { org_name: orgName.trim() || `${name.trim() || email.split("@")[0]}'s Org` });
+      : { org_name: organization || undefined });
   };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    setBusy(true);
+    setPending("password");
     try {
-      if (firebaseEnabled) {
+      if (firebasePasswordEnabled) {
         const cred = await createUserWithEmailAndPassword(getFirebaseAuth(), email.trim(), password);
         await firebaseSignup(await cred.user.getIdToken());
       } else {
@@ -56,7 +58,20 @@ export default function SignupPage() {
     } catch (err) {
       setError(firebaseErrorMessage(err));
     } finally {
-      setBusy(false);
+      setPending(null);
+    }
+  };
+
+  const signUpWithGoogle = async () => {
+    setError("");
+    setPending("google");
+    try {
+      await firebaseSignup(await googleIdToken());
+      complete();
+    } catch (err) {
+      setError(firebaseErrorMessage(err));
+    } finally {
+      setPending(null);
     }
   };
 
@@ -67,7 +82,7 @@ export default function SignupPage() {
         value={password}
         onChange={(e) => setPassword(e.target.value)}
         autoComplete="new-password"
-        minLength={firebaseEnabled ? 6 : 8}
+        minLength={firebasePasswordEnabled ? 6 : 8}
         maxLength={128}
         required
         style={{ width: "100%", paddingRight: 40 }}
@@ -113,7 +128,7 @@ export default function SignupPage() {
       <label>
         Password
         {toggle}
-        <span className="field-hint">At least {firebaseEnabled ? 6 : 8} characters</span>
+        <span className="field-hint">At least {firebasePasswordEnabled ? 6 : 8} characters</span>
       </label>
       <label>
         Organization {inviteCode.trim() ? "(joined via invite)" : ""}
@@ -135,8 +150,8 @@ export default function SignupPage() {
           {error}
         </div>
       )}
-      <button className="btn primary" disabled={busy}>
-        {busy ? (
+      <button className="btn primary" disabled={pending !== null}>
+        {pending === "password" ? (
           <>
             <span className="spinner" /> Creating…
           </>
@@ -144,6 +159,9 @@ export default function SignupPage() {
           "Create account"
         )}
       </button>
+      {firebaseEnabled && (
+        <GoogleSignInButton busy={pending === "google"} disabled={pending !== null} onClick={signUpWithGoogle} />
+      )}
       <p className="auth-switch">
         Already have an account?{" "}
         <Link href="/login" className="link">
