@@ -1,3 +1,5 @@
+import { asUtcTimestamp } from "@/lib/date";
+
 export function StatusBadge({ status }: { status: string }) {
   const norm = status.toLowerCase();
   const label = norm.charAt(0).toUpperCase() + norm.slice(1);
@@ -28,20 +30,21 @@ export function PassedBadge({ passed }: { passed: boolean | null }) {
 
 export function formatTs(iso: string | null | undefined): string {
   if (!iso) return "—";
-  const d = new Date(iso);
+  const d = new Date(asUtcTimestamp(iso));
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleString(undefined, {
     month: "short",
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    second: "2-digit",
+    timeZone: "UTC",
+    timeZoneName: "short",
   });
 }
 
 export function formatRel(iso: string | null | undefined): string {
   if (!iso) return "—";
-  const d = new Date(iso);
+  const d = new Date(asUtcTimestamp(iso));
   if (Number.isNaN(d.getTime())) return iso;
   const diff = Date.now() - d.getTime();
   const mins = Math.floor(diff / 60000);
@@ -51,7 +54,7 @@ export function formatRel(iso: string | null | undefined): string {
   if (hrs < 24) return `${hrs}h ago`;
   const days = Math.floor(hrs / 24);
   if (days < 7) return `${days}d ago`;
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return d.toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
 export function formatCost(cost: number): string {
@@ -68,9 +71,9 @@ export function formatTokens(n: number): string {
 
 export function formatDuration(startedAt: string | null | undefined, finishedAt: string | null | undefined): string {
   if (!startedAt) return "—";
-  const start = new Date(startedAt).getTime();
+  const start = new Date(asUtcTimestamp(startedAt)).getTime();
   if (Number.isNaN(start)) return "—";
-  const end = finishedAt ? new Date(finishedAt).getTime() : Date.now();
+  const end = finishedAt ? new Date(asUtcTimestamp(finishedAt)).getTime() : Date.now();
   const diffSec = Math.max(0, Math.round((end - start) / 1000));
   if (diffSec < 60) return `${diffSec}s`;
   const mins = Math.floor(diffSec / 60);

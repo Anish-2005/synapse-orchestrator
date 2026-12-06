@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { planFor, statusesFor } from "@/components/graph-utils";
-import { StatusBadge } from "@/components/StatusBadge";
+import { PassedBadge } from "@/components/StatusBadge";
+import { EmptyState } from "@/components/EmptyState";
+import { ReportContent } from "@/components/ReportContent";
 import { CopyButton } from "@/components/CopyButton";
 import { clientFetch } from "@/lib/client";
 import type { IterationOut, RunDetailOut, SynapseEvent } from "@/lib/types";
@@ -37,7 +39,8 @@ const EVENT_META: Record<string, string> = {
 };
 
 function eventLabel(e: SynapseEvent): string {
-  return EVENT_META[e.type] ?? e.type;
+  const label = EVENT_META[e.type] ?? e.type;
+  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 function eventSummary(e: SynapseEvent): string {
@@ -65,7 +68,7 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
   const router = useRouter();
   const { events, connected, ended, reconnecting } = useRunStream(run.id);
   const isActive = ACTIVE.includes(run.status);
-  const [selected, setSelected] = useState(0);
+  const [selected, setSelected] = useState(run.current_iteration);
   const [cancelling, setCancelling] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelError, setCancelError] = useState("");
@@ -156,204 +159,183 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
   return (
     <>
       <div className="run-grid">
-      <section className="card graph-card">
-        <div className="card-head">
-          <div>
-            <div className="card-title">
-              <span className="card-title-icon">
-                <IconGitBranch width={14} height={14} />
-              </span>
-              Workflow
-            </div>
-          </div>
-          <div className="live-hint">
-            {isActive && (connected ? <span className="pulse-dot" /> : <span className="pulse-dot dim" />)}
-            <span className="muted" role="status">
-              {ended ? "Trace complete" : connected ? "Live" : reconnecting ? "Reconnecting…" : "Connecting…"}
-            </span>
-          </div>
-        </div>
-
-        {liveIterations.length > 1 && (
-          <div className="chip-row">
-            {liveIterations.map((i) => (
-              <button
-                key={i.iteration_number}
-                className={`chip${selected === i.iteration_number ? " active" : ""}`}
-                aria-pressed={selected === i.iteration_number}
-                onClick={() => setSelected(i.iteration_number)}
-              >
-                Iteration {i.iteration_number}
-                {i.accepted !== null && <span className={`chip-dot ${i.accepted ? "ok" : "reject"}`} />}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {plan ? (
-          <>
-            <div className="graph-stage">
-              <RunGraph plan={plan} statuses={statuses} />
-            </div>
-            {plan.reasoning && (
-              <div className="plan-reasoning-callout">
-                <span className="plan-reasoning-tag">Planner reasoning</span>
-                <span className="plan-reasoning-text">{plan.reasoning}</span>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="graph-placeholder">
-            {isActive ? "Planning the agent team…" : "No plan recorded for this iteration."}
-          </div>
-        )}
-
-        {isActive && (
-          <div className="card-actions">
+        <section className="card graph-card">
+          <div className="card-head">
             <div>
-              {cancelError && <span className="error" role="alert">{cancelError}</span>}
-              {confirmCancel && !cancelError && (
-                <span className="muted" style={{ fontSize: 12 }}>
-                  Cancel the run? Agents may lose partial work.
+              <h2 className="card-title">
+                <span className="card-title-icon">
+                  <IconGitBranch width={14} height={14} />
                 </span>
-              )}
+                Workflow
+              </h2>
             </div>
-            <button
-              className={`btn ${confirmCancel ? "danger" : "ghost"}`}
-              onClick={cancel}
-              disabled={cancelling}
-            >
-              {cancelling ? (
-                <>
-                  <span className="spinner" /> Cancelling…
-                </>
-              ) : (
-                <>
-                  <IconSquare width={14} height={14} />
-                  {confirmCancel ? "Confirm cancel" : "Cancel run"}
-                </>
-              )}
-            </button>
-          </div>
-        )}
-      </section>
-
-      <section className="card event-card">
-        <div className="card-head">
-          <div>
-            <div className="card-title">
-              <span className="card-title-icon">
-                <IconActivity width={14} height={14} />
+            <div className="live-hint">
+              {isActive && (connected ? <span className="pulse-dot" /> : <span className="pulse-dot dim" />)}
+              <span className="muted" role="status">
+                {ended ? "Trace complete" : connected ? "Live" : reconnecting ? "Reconnecting…" : "Connecting…"}
               </span>
-              Reviews
             </div>
           </div>
-        </div>
-        {liveIterations.length === 0 ? (
-          <p className="empty">Waiting for the first iteration…</p>
-        ) : (
-          <div className="verdict-list">
-            {liveIterations.map((i) => (
-              <div key={i.iteration_number} className="verdict">
-                <div className="verdict-head">
-                  <span className="verdict-iter-title">Iteration {i.iteration_number}</span>
-                  {i.verdict ? (
-                    <div className="verdict-status-wrap">
-                      <span className="verdict-score-pill">
-                        Score {Math.round((i.verdict.score ?? 0) * 10)}/100
-                      </span>
-                      <StatusBadge status={i.verdict.passed ? "completed" : "failed"} />
-                    </div>
-                  ) : (
-                    <span className="badge muted">Pending</span>
-                  )}
+
+          {liveIterations.length > 1 && (
+            <div className="chip-row">
+              {liveIterations.map((i) => (
+                <button
+                  key={i.iteration_number}
+                  className={`chip${selected === i.iteration_number ? " active" : ""}`}
+                  aria-pressed={selected === i.iteration_number}
+                  onClick={() => setSelected(i.iteration_number)}
+                >
+                  Iteration {i.iteration_number}
+                  {i.accepted !== null && <span className={`chip-dot ${i.accepted ? "ok" : "reject"}`} />}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {plan ? (
+            <>
+              <div className="graph-stage">
+                <RunGraph plan={plan} statuses={statuses} />
+              </div>
+              {plan.reasoning && (
+                <div className="plan-reasoning-callout">
+                  <span className="plan-reasoning-tag">Planner reasoning</span>
+                  <span className="plan-reasoning-text">{plan.reasoning}</span>
                 </div>
-                {i.verdict?.feedback && <p className="verdict-feedback">{i.verdict.feedback}</p>}
-                {i.report && (
-                  <details className="report">
-                    <summary>
-                      <span>Iteration report</span>
-                      <CopyButton text={i.report} label="Copy report" />
-                    </summary>
-                    <pre>{i.report}</pre>
-                  </details>
+              )}
+            </>
+          ) : (
+            <div className="graph-placeholder">
+              {isActive ? "Planning the agent team…" : "No plan recorded for this iteration."}
+            </div>
+          )}
+
+          {isActive && (
+            <div className="card-actions">
+              <div>
+                {cancelError && <span className="error" role="alert">{cancelError}</span>}
+                {confirmCancel && !cancelError && (
+                  <span className="muted">
+                    Cancel the run? Agents may lose partial work.
+                  </span>
                 )}
               </div>
-            ))}
-          </div>
-        )}
+              <button
+                className={`btn ${confirmCancel ? "danger" : "ghost"}`}
+                onClick={cancel}
+                disabled={cancelling}
+              >
+                {cancelling ? (
+                  <>
+                    <span className="spinner" /> Cancelling…
+                  </>
+                ) : (
+                  <>
+                    <IconSquare width={14} height={14} />
+                    {confirmCancel ? "Confirm cancel" : "Cancel run"}
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+        </section>
 
-      </section>
-
-      <section className="card event-card wide">
-        <div className="card-head">
-          <div>
-            <div className="card-title">
-              <span className="card-title-icon">
-                <IconClock width={14} height={14} />
-              </span>
-              Timeline
+        <section className="card event-card">
+          <div className="card-head">
+            <div>
+              <h2 className="card-title">
+                <span className="card-title-icon">
+                  <IconActivity width={14} height={14} />
+                </span>
+                Reviews
+              </h2>
             </div>
           </div>
+          {liveIterations.length === 0 ? (
+            <EmptyState icon={<IconActivity />} title="No reviews yet" description={isActive ? "A review appears after the first iteration." : "No review was recorded for this run."} />
+          ) : (
+            <div className="verdict-list">
+              {liveIterations.map((i) => (
+                <div key={i.iteration_number} className="verdict">
+                  <div className="verdict-head">
+                    <span className="verdict-iter-title">Iteration {i.iteration_number}</span>
+                    {i.verdict ? (
+                      <div className="verdict-status-wrap">
+                        <span className="verdict-score-pill">
+                          Score {Math.round((i.verdict.score ?? 0) * 10)}/100
+                        </span>
+                        <PassedBadge passed={i.verdict.passed ?? null} />
+                      </div>
+                    ) : (
+                      <PassedBadge passed={null} />
+                    )}
+                  </div>
+                  {i.verdict?.feedback && <p className="verdict-feedback">{i.verdict.feedback}</p>}
+                  {i.report && (
+                    <details className="report">
+                      <summary>Iteration report</summary>
+                      <div className="toolbar"><CopyButton text={i.report} label="Copy report" /></div>
+                      <ReportContent text={i.report} />
+                    </details>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
 
-          <div className="segment" style={{ marginBottom: 0 }}>
-            <button
-              type="button"
-              className={eventCategory === "all" ? "active" : ""}
-              onClick={() => setEventCategory("all")}
-              style={{ padding: "2px 8px", fontSize: "11px" }}
-            >
-              All
-            </button>
-            <button
-              type="button"
-              className={eventCategory === "agents" ? "active" : ""}
-              onClick={() => setEventCategory("agents")}
-              style={{ padding: "2px 8px", fontSize: "11px" }}
-            >
-              Agents
-            </button>
-            <button
-              type="button"
-              className={eventCategory === "verdicts" ? "active" : ""}
-              onClick={() => setEventCategory("verdicts")}
-              style={{ padding: "2px 8px", fontSize: "11px" }}
-            >
-              Verdicts
-            </button>
-          </div>
-        </div>
-        {filteredEvents.length === 0 ? (
-          <p className="empty">No events yet.</p>
-        ) : (
-          <ol className="timeline">
-            {filteredEvents.map((e) => (
-              <li key={e.id} className={`tl-item type-${e.type.replace(/\./g, "-")}`}>
-                <span className="tl-rail">
-                  <span className="tl-dot" />
-                  <span className="tl-line" />
+        </section>
+
+        <section className="card event-card wide">
+          <div className="card-head">
+            <div>
+              <h2 className="card-title">
+                <span className="card-title-icon">
+                  <IconClock width={14} height={14} />
                 </span>
-                <span className="event-label">{eventLabel(e)}</span>
-                <span className="event-summary">{eventSummary(e) || ""}</span>
-                <span className="event-ts">{new Date(e.ts * 1000).toLocaleTimeString()}</span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-    </div>
+                Timeline
+              </h2>
+            </div>
 
-    {run.final_report && (
-      <section className="card" style={{ marginTop: "1.25rem" }}>
-        <div className="card-head">
-          <div className="card-title">Output</div>
-          <CopyButton text={run.final_report} label="Copy" />
-        </div>
-        <div className="output-body">
-          {run.final_report}
-        </div>
-      </section>
-    )}
+            <div className="segment" role="group" aria-label="Timeline event type">
+              {(["all", "agents", "verdicts"] as const).map((category) => (
+                <button key={category} type="button" aria-pressed={eventCategory === category} onClick={() => setEventCategory(category)}>
+                  {category.charAt(0).toUpperCase() + category.slice(1)}
+                </button>
+              ))}
+            </div>
+          </div>
+          {filteredEvents.length === 0 ? (
+            <EmptyState icon={<IconClock />} title="No events to show" description="Events for the selected iteration and filter will appear here." />
+          ) : (
+            <ol className="timeline">
+              {filteredEvents.map((e) => (
+                <li key={e.id} className={`tl-item type-${e.type.replace(/\./g, "-")}`}>
+                  <span className="tl-rail">
+                    <span className="tl-dot" />
+                    <span className="tl-line" />
+                  </span>
+                  <span className="event-label">{eventLabel(e)}</span>
+                  <span className="event-summary">{eventSummary(e) || ""}</span>
+                  <time className="event-ts" dateTime={new Date(e.ts * 1000).toISOString()}>{new Date(e.ts * 1000).toLocaleTimeString()}</time>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      </div>
+
+      {run.final_report && (
+        <section className="card output-card">
+          <div className="card-head">
+            <h2 className="card-title">Final report</h2>
+            <CopyButton text={run.final_report} label="Copy" />
+          </div>
+          <div className="output-body">
+            <ReportContent text={run.final_report} />
+          </div>
+        </section>
+      )}
     </>
   );
 }

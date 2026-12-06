@@ -26,7 +26,9 @@ function AgentNode({ data }: NodeProps) {
     <div className={`agent-node status-${status} ${synth ? "synth" : ""}`}>
       <Handle type="target" position={Position.Left} />
       <div className="agent-node-label">{label}</div>
-      {synth && <div className="agent-node-sub">synthesis</div>}
+      <div className="agent-node-sub">
+        {status === "done" ? "Complete" : status === "running" ? "Running" : status === "failed" ? "Failed" : "Waiting"}
+      </div>
       <Handle type="source" position={Position.Right} />
     </div>
   );
@@ -47,7 +49,7 @@ function layOut(plan: Plan | null, statuses: Record<string, AgentStatus>): { nod
 
   const layer: Record<string, number> = {};
   let changed = true;
-  while (changed) {
+  for (let pass = 0; pass < agents.length && changed; pass++) {
     changed = false;
     for (const a of agents) {
       const d = deps[a.id];
@@ -71,7 +73,7 @@ function layOut(plan: Plan | null, statuses: Record<string, AgentStatus>): { nod
   const nodes: Node[] = [];
   const edges: Edge[] = [];
 
-  const isFlow = (id: string) => statuses[id] === "running" || statuses[id] === "done";
+  const isFlow = (id: string) => statuses[id] === "running";
 
   for (const a of agents) {
     const col = groups[layer[a.id]] ?? [];
@@ -109,7 +111,10 @@ export function RunGraph({ plan, statuses }: { plan: Plan | null; statuses: Reco
       edges={edges}
       nodeTypes={nodeTypes}
       fitView
-      fitViewOptions={{ padding: 0.28 }}
+      minZoom={0.12}
+      fitViewOptions={{ padding: 0.18, minZoom: 0.12, maxZoom: 1 }}
+      nodesConnectable={false}
+      nodesDraggable={false}
       defaultEdgeOptions={{ type: "smoothstep", markerEnd: { type: "arrowclosed", width: 12, height: 12 } }}
     >
       <Background variant={BackgroundVariant.Dots} gap={22} color="var(--graph-dot)" />
@@ -118,7 +123,7 @@ export function RunGraph({ plan, statuses }: { plan: Plan | null; statuses: Reco
         pannable
         zoomable
         maskColor="var(--graph-mask)"
-        nodeColor={(n) => (n.id === "synthesis" ? "var(--violet)" : "var(--indigo)")}
+        nodeColor={(n) => (n.id === "synthesis" ? "var(--accent-solid)" : "var(--muted)")}
       />
     </ReactFlow>
   );

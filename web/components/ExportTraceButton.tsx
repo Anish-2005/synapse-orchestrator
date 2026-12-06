@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import { clientFetch } from "@/lib/client";
+import { IconDownload } from "./icons";
 
 export function ExportTraceButton({ id }: { id: string }) {
   const [downloading, setDownloading] = useState(false);
+  const [error, setError] = useState(false);
 
   const download = async () => {
     setDownloading(true);
+    setError(false);
     try {
       const data = await clientFetch<object>(`/api/v1/runs/${id}/export`);
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -19,8 +22,8 @@ export function ExportTraceButton({ id }: { id: string }) {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-    } catch (err) {
-      console.error("Failed to export run trace:", err);
+    } catch {
+      setError(true);
     } finally {
       setDownloading(false);
     }
@@ -33,9 +36,9 @@ export function ExportTraceButton({ id }: { id: string }) {
       onClick={download}
       disabled={downloading}
       title="Download full JSON execution trace"
-      style={{ fontSize: "0.8rem", gap: "0.35rem" }}
     >
-      <span>{downloading ? "Exporting…" : "⬇ Export trace"}</span>
+      <IconDownload width={15} height={15} />
+      <span aria-live="polite">{downloading ? "Exporting…" : error ? "Retry export" : "Export trace"}</span>
     </button>
   );
 }

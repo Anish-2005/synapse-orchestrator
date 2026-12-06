@@ -18,6 +18,7 @@ export function Sidebar({ user }: { user: UserOut }) {
   const [logoutError, setLogoutError] = useState(false);
   const menu = useRef<HTMLButtonElement>(null);
   const close = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLElement>(null);
   const isAdmin = user.role === "admin";
   const navigation = [
     { href: "/runs", label: "Runs", icon: IconActivity },
@@ -33,13 +34,23 @@ export function Sidebar({ user }: { user: UserOut }) {
   useEffect(() => {
     if (!open) return;
     close.current?.focus();
-    function onEscape(event: KeyboardEvent) {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      setOpen(false);
-      menu.current?.focus();
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || drawer.current?.querySelector("dialog[open]")) return;
+      if (event.key === "Escape") {
+        setOpen(false);
+        menu.current?.focus();
+      }
+      if (event.key !== "Tab") return;
+      const actions = Array.from(drawer.current?.querySelectorAll<HTMLElement>("a[href], button:not([disabled])") ?? [])
+        .filter((element) => element.getClientRects().length > 0);
+      const boundary = event.shiftKey ? actions.at(0) : actions.at(-1);
+      if (document.activeElement === boundary) {
+        event.preventDefault();
+        (event.shiftKey ? actions.at(-1) : actions.at(0))?.focus();
+      }
     }
-    window.addEventListener("keydown", onEscape);
-    return () => window.removeEventListener("keydown", onEscape);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
   async function logout() {
@@ -88,7 +99,8 @@ export function Sidebar({ user }: { user: UserOut }) {
       </header>
 
       {open && <div className="drawer-backdrop" aria-hidden="true" onClick={() => { setOpen(false); menu.current?.focus(); }} />}
-      <aside id="workspace-navigation" className={open ? "sidebar open" : "sidebar"}>
+      <aside ref={drawer} id="workspace-navigation" className={open ? "sidebar open" : "sidebar"}
+        role={open ? "dialog" : undefined} aria-modal={open || undefined} aria-label={open ? "Workspace navigation" : undefined}>
         <div className="sidebar-brand">
           <Link href="/runs"><Brand /></Link>
           <button

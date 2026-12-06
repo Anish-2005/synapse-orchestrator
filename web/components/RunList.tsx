@@ -7,6 +7,7 @@ import { EmptyState } from "./EmptyState";
 import { IconActivity, IconArrowRight, IconRefresh, IconSearch } from "./icons";
 import { PassedBadge, StatusBadge, formatCost, formatRel, formatTokens } from "./StatusBadge";
 import type { RunOut } from "@/lib/types";
+import { asUtcTimestamp } from "@/lib/date";
 
 const FILTERS = ["all", "running", "queued", "completed", "failed", "cancelled"] as const;
 
@@ -104,7 +105,7 @@ export function RunList({ runs, total, page, pageSize, status, search }: RunList
                 <PassedBadge passed={run.passed} />
               </div>
               <div className="run-card-footer">
-                <span title={run.created_at}>{formatRel(run.created_at)}</span>
+                <time dateTime={asUtcTimestamp(run.created_at)} title={asUtcTimestamp(run.created_at)}>{formatRel(run.created_at)}</time>
                 <span>{formatCost(run.total_cost)}</span>
                 <IconArrowRight width={15} height={15} />
               </div>
@@ -133,7 +134,7 @@ export function RunList({ runs, total, page, pageSize, status, search }: RunList
                   <td className="numeric">{run.iterations_completed}<span className="muted"> / {run.max_iterations}</span></td>
                   <td className="numeric">{formatTokens(run.total_tokens)}</td>
                   <td className="numeric">{formatCost(run.total_cost)}</td>
-                  <td className="muted"><time dateTime={run.created_at} title={run.created_at}>{formatRel(run.created_at)}</time></td>
+                  <td className="muted"><time dateTime={asUtcTimestamp(run.created_at)} title={asUtcTimestamp(run.created_at)}>{formatRel(run.created_at)}</time></td>
                 </tr>
               ))}
             </tbody>

@@ -1,233 +1,123 @@
-import { formatCost, formatTokens } from "@/components/StatusBadge";
+import { EmptyState } from "@/components/EmptyState";
+import { MetricCard } from "@/components/MetricCard";
+import { StatusBadge, formatCost, formatTokens } from "@/components/StatusBadge";
+import { IconActivity, IconBolt, IconChart, IconCheckCircle, IconCoins, IconCpu } from "@/components/icons";
 import { fetchUsage } from "@/lib/server";
 
+export const metadata = { title: "Usage" };
 export const dynamic = "force-dynamic";
 
+const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
+
+function Share({ percent }: { percent: number }) {
+  return (
+    <span className="metric-share">
+      <span className="share-track" aria-hidden="true">
+        <span className="share-fill" style={{ width: percent + "%" }} />
+      </span>
+      <span className="mono">{percent}%</span>
+    </span>
+  );
+}
+
 export default async function UsagePage() {
-  const u = await fetchUsage(30);
-  const maxRuns = Math.max(1, ...u.per_day.map((d) => d.runs));
-  const passRate = u.total_runs > 0 ? Math.round((u.runs_passed / u.total_runs) * 100) : 100;
-  const avgCostPerRun = u.total_runs > 0 ? u.total_cost / u.total_runs : 0;
-  const avgTokensPerRun = u.total_runs > 0 ? Math.round(u.total_tokens / u.total_runs) : 0;
+  const usage = await fetchUsage(30);
+  const { days, total_runs: runs, total_tokens: tokens, total_cost: cost, runs_passed: accepted } = usage;
+  const byDate = new Map(usage.per_day.map((day) => [day.date, day]));
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  const first = new Date(today);
+  first.setUTCDate(first.getUTCDate() - days);
+  const slots = days + Number(byDate.has(first.toISOString().slice(0, 10)));
+  const daily = Array.from({ length: slots }, (_, index) => {
+    const day = new Date(today);
+    day.setUTCDate(day.getUTCDate() - slots + 1 + index);
+    const date = day.toISOString().slice(0, 10);
+    return { label: shortDate.format(day), ...(byDate.get(date) ?? { date, runs: 0, tokens: 0, cost: 0 }) };
+  });
+  const tickInterval = Math.max(1, Math.ceil(Math.max(0, ...daily.map((day) => day.runs)) / 4));
+  const chartMax = tickInterval * 4;
 
   return (
     <div className="page">
       <header className="page-head">
         <div>
           <h1 className="page-title">Usage</h1>
-          <p className="page-desc">
-            Resource consumption and spend over the last {u.days} days.
-          </p>
+          <p className="page-desc">Track run volume, model usage, and estimated spend across your workspace.</p>
         </div>
+        <span className="period-label"><IconChart width={15} height={15} /> Last {days} days</span>
       </header>
 
-      {/* Primary KPI Grid */}
-      <section className="stat-grid">
-        <div className="card stat">
-          <span className="stat-label">Runs</span>
-          <span className="stat-value">{u.total_runs}</span>
-          <span className="muted" style={{ fontSize: "11px", marginTop: "4px" }}>
-            last {u.days} days
-          </span>
-        </div>
-
-        <div className="card stat">
-          <span className="stat-label">Pass Rate</span>
-          <span className="stat-value ok">
-            {passRate}%
-            <span className="muted" style={{ fontSize: "12px", fontWeight: 400, marginLeft: "6px" }}>
-              ({u.runs_passed}/{u.total_runs})
-            </span>
-          </span>
-          <span className="muted" style={{ fontSize: "11px", marginTop: "4px" }}>
-            accepted
-          </span>
-        </div>
-
-        <div className="card stat">
-          <span className="stat-label">Tokens</span>
-          <span className="stat-value">{formatTokens(u.total_tokens)}</span>
-          <span className="muted" style={{ fontSize: "11px", marginTop: "4px" }}>
-            ~{formatTokens(avgTokensPerRun)} / run
-          </span>
-        </div>
-
-        <div className="card stat">
-          <span className="stat-label">Cost</span>
-          <span className="stat-value">{formatCost(u.total_cost)}</span>
-          <span className="muted" style={{ fontSize: "11px", marginTop: "4px" }}>
-            ~{formatCost(avgCostPerRun)} / run
-          </span>
-        </div>
+      <section className="stat-grid" aria-label="Usage overview">
+        <MetricCard label="Total runs" value={runs} detail="Across this workspace" icon={<IconBolt />} />
+        <MetricCard label="Acceptance rate" value={runs ? Math.round(accepted / runs * 100) + "%" : "—"} detail={accepted + " of " + runs + (runs === 1 ? " run accepted" : " runs accepted")} icon={<IconCheckCircle />} />
+        <MetricCard label="Tokens used" value={formatTokens(tokens)} detail={formatTokens(usage.tokens_in) + " input · " + formatTokens(usage.tokens_out) + " output"} icon={<IconCpu />} />
+        <MetricCard label="Estimated spend" value={formatCost(cost)} detail={runs ? formatCost(cost / runs) + " per run on average" : "No spending recorded"} icon={<IconCoins />} />
       </section>
 
-      {/* Daily Volume Bar Chart */}
       <section className="card">
-        <div className="card-head">
-          <div className="card-title">Activity</div>
-        </div>
-
-        {u.per_day.length === 0 ? (
-          <div className="empty" style={{ padding: "32px 20px" }}>
-            No activity recorded in the last {u.days} days.
-          </div>
+        <header className="card-head">
+          <div><h2 className="card-title">Run activity</h2><p className="card-desc">Daily volume over the last {days} days · UTC</p></div>
+          <span className="chart-legend">Runs</span>
+        </header>
+        {runs === 0 ? (
+          <EmptyState icon={<IconActivity />} title="No activity yet" description="Daily activity appears after your workspace starts a run." />
         ) : (
-          <div className="bars" style={{ height: "160px", paddingTop: "16px" }}>
-            {u.per_day.map((d) => {
-              const heightPct = Math.max(6, Math.round((d.runs / maxRuns) * 100));
-              return (
-                <div key={d.date} className="bar-col">
-                  <div className="bar-tip">
-                    <strong>{d.date}</strong>
-                    <br />
-                    {d.runs} run{d.runs === 1 ? "" : "s"} · {formatTokens(d.tokens)} tokens · {formatCost(d.cost)}
-                  </div>
-                  <div
-                    className="bar"
-                    style={{
-                      height: `${heightPct}%`,
-                      background: d.runs > 0 ? "var(--indigo)" : "var(--surface-3)",
-                      borderRadius: "3px 3px 0 0",
-                    }}
-                  />
-                  <span className="bar-label">{d.date.slice(5)}</span>
-                </div>
-              );
-            })}
-          </div>
+          <>
+            <figure className="usage-chart" aria-label={"Daily run counts from " + daily[0].label + " to " + daily[daily.length - 1].label}>
+              <div className="chart-axis" aria-hidden="true">
+                {[4, 3, 2, 1, 0].map((tick) => <span key={tick}>{tick * tickInterval}</span>)}
+              </div>
+              <div className="chart-plot" style={{ gridTemplateColumns: "repeat(" + daily.length + ", minmax(0, 1fr))" }} aria-hidden="true">
+                {daily.map((day) => (
+                  <span key={day.date} className="chart-bar" data-empty={day.runs === 0} style={{ height: (day.runs / chartMax * 100) + "%" }} title={day.label + " · " + day.runs + " runs"} />
+                ))}
+              </div>
+              <figcaption className="chart-dates"><span>{daily[0].label}</span><span>{daily[Math.floor(daily.length / 2)].label}</span><span>{daily[daily.length - 1].label}</span></figcaption>
+            </figure>
+            <details className="chart-data">
+              <summary>View daily data</summary>
+              <div className="table-wrap">
+                <table className="table" aria-label="Daily run counts and usage">
+                  <thead><tr><th>Date (UTC)</th><th>Runs</th><th>Tokens</th><th>Cost</th></tr></thead>
+                  <tbody>{[...daily].reverse().map((day) => (
+                    <tr key={day.date}><th scope="row"><time dateTime={day.date}>{day.label}</time></th><td className="mono">{day.runs}</td><td className="mono">{formatTokens(day.tokens)}</td><td className="mono">{formatCost(day.cost)}</td></tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </details>
+          </>
         )}
       </section>
 
-      {/* Model Breakdown & Status Breakdown */}
       <div className="two-col">
         <section className="card">
-          <div className="card-head">
-            <div className="card-title">Models</div>
-          </div>
-
-          {u.per_model.length === 0 ? (
-            <div className="empty" style={{ padding: "2rem" }}>
-              No model usage data recorded.
-            </div>
+          <header className="card-head"><div><h2 className="card-title">Model usage</h2><p className="card-desc">Volume and spend by model</p></div></header>
+          {usage.per_model.length === 0 ? (
+            <EmptyState icon={<IconCpu />} title="No model usage" description="Models will appear here as runs use them." />
           ) : (
             <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Model</th>
-                    <th>Runs</th>
-                    <th>Share</th>
-                    <th>Tokens</th>
-                    <th>Cost</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {u.per_model.map((m) => {
-                    const costShare = u.total_cost > 0 ? Math.round((m.cost / u.total_cost) * 100) : 0;
-                    return (
-                      <tr key={m.model}>
-                        <td className="mono" style={{ fontWeight: 600 }}>
-                          {m.model}
-                        </td>
-                        <td>{m.runs}</td>
-                        <td>
-                          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                            <div
-                              style={{
-                                width: 50,
-                                height: 4,
-                                background: "var(--surface-3)",
-                                borderRadius: 2,
-                                overflow: "hidden",
-                              }}
-                            >
-                              <div
-                                style={{
-                                  width: `${costShare}%`,
-                                  height: "100%",
-                                  background: "var(--indigo)",
-                                }}
-                              />
-                            </div>
-                            <span className="mono muted" style={{ fontSize: "11px" }}>
-                              {costShare}%
-                            </span>
-                          </div>
-                        </td>
-                        <td className="mono">{formatTokens(m.tokens_in + m.tokens_out)}</td>
-                        <td className="mono">{formatCost(m.cost)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
+              <table className="table" aria-label="Usage by model">
+                <thead><tr><th>Model</th><th>Runs</th><th>Tokens</th><th>Cost</th><th>Cost share</th></tr></thead>
+                <tbody>{usage.per_model.map((model) => (
+                  <tr key={model.model}><th scope="row">{model.model}</th><td className="mono">{model.runs}</td><td className="mono">{formatTokens(model.tokens_in + model.tokens_out)}</td><td className="mono">{formatCost(model.cost)}</td><td><Share percent={cost ? Math.round(model.cost / cost * 100) : 0} /></td></tr>
+                ))}</tbody>
               </table>
             </div>
           )}
         </section>
 
         <section className="card">
-          <div className="card-head">
-            <div className="card-title">Status</div>
-          </div>
-
-          {u.per_status.length === 0 ? (
-            <div className="empty" style={{ padding: "2rem" }}>
-              No status records.
-            </div>
+          <header className="card-head"><div><h2 className="card-title">Run outcomes</h2><p className="card-desc">Share of runs by status</p></div></header>
+          {usage.per_status.length === 0 ? (
+            <EmptyState icon={<IconCheckCircle />} title="No run outcomes" description="Run statuses will appear here once you start a run." />
           ) : (
             <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Status</th>
-                    <th>Count</th>
-                    <th>Share</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {u.per_status.map((s) => {
-                    const pct = u.total_runs > 0 ? Math.round((s.runs / u.total_runs) * 100) : 0;
-                    return (
-                      <tr key={s.status}>
-                        <td>
-                          <span className={`badge status-${s.status}`}>{s.status}</span>
-                        </td>
-                        <td className="mono" style={{ fontWeight: 600 }}>
-                          {s.runs}
-                        </td>
-                        <td>
-                          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                            <div
-                              style={{
-                                width: 80,
-                                height: 4,
-                                background: "var(--surface-3)",
-                                borderRadius: 2,
-                                overflow: "hidden",
-                              }}
-                            >
-                              <div
-                                style={{
-                                  width: `${pct}%`,
-                                  height: "100%",
-                                  background:
-                                    s.status === "completed"
-                                      ? "var(--green)"
-                                      : s.status === "failed"
-                                      ? "var(--red)"
-                                      : "var(--amber)",
-                                }}
-                              />
-                            </div>
-                            <span className="mono muted" style={{ fontSize: "11px" }}>
-                              {pct}%
-                            </span>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
+              <table className="table" aria-label="Runs by status">
+                <thead><tr><th>Status</th><th>Runs</th><th>Share</th></tr></thead>
+                <tbody>{usage.per_status.map((entry) => (
+                  <tr key={entry.status}><th scope="row"><StatusBadge status={entry.status} /></th><td className="mono">{entry.runs}</td><td><Share percent={runs ? Math.round(entry.runs / runs * 100) : 0} /></td></tr>
+                ))}</tbody>
               </table>
             </div>
           )}
