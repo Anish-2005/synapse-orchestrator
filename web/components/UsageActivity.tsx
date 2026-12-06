@@ -13,11 +13,19 @@ export interface UsageDay {
   cost: number;
 }
 
+function formatChartCost(cost: number) {
+  return cost > 0 && cost < .0001 ? "$" + cost.toFixed(7).replace(/0+$/, "") : formatCost(cost);
+}
+
 const metrics = [
   { key: "runs", label: "Runs", format: (n: number) => n.toLocaleString("en") },
   { key: "tokens", label: "Tokens", format: formatTokens },
-  { key: "cost", label: "Spend", format: formatCost },
+  { key: "cost", label: "Spend", format: formatChartCost },
 ] as const;
+
+const PLOT_WIDTH = 720;
+const PLOT_HEIGHT = 180;
+const PLOT_TICKS = [4, 3, 2, 1, 0];
 
 function axisStep(peak: number, money: boolean) {
   if (!peak) return money ? 0.01 : 1;
@@ -35,9 +43,14 @@ export function UsageActivity({ daily, hasRuns }: { daily: UsageDay[]; hasRuns: 
   const metric = metrics.find(({ key }) => key === metricKey) ?? metrics[0];
   const latest = daily.map((day) => day[metricKey] > 0).lastIndexOf(true);
   const current = selected ?? (latest >= 0 ? latest : daily.length - 1);
-  const inspected = daily[hovered ?? current];
+  const inspectedIndex = hovered ?? current;
+  const inspected = daily[inspectedIndex];
   const peak = Math.max(...daily.map((day) => day[metricKey]));
   const step = axisStep(peak, metricKey === "cost");
+  const column = PLOT_WIDTH / daily.length;
+  const barWidth = Math.min(29, column * .7);
+  const center = (index: number) => column * (index + .5);
+  const ticks = PLOT_TICKS.map((tick) => ({ value: tick * step, y: (4 - tick) / 4 * (PLOT_HEIGHT - 1) }));
 
   function inspectWithKeyboard(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
     const targets: Record<string, number> = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: daily.length - 1 };
@@ -49,7 +62,7 @@ export function UsageActivity({ daily, hasRuns }: { daily: UsageDay[]; hasRuns: 
   }
 
   return (
-    <section className="activity-panel" aria-labelledby="activity-title">
+    <section className="activity-panel" data-metric={metricKey} aria-labelledby="activity-title">
       <header className="activity-head">
         <h2 id="activity-title">Daily activity</h2>
         <div className="activity-switch" role="group" aria-label="Chart metric">
@@ -66,15 +79,28 @@ export function UsageActivity({ daily, hasRuns }: { daily: UsageDay[]; hasRuns: 
       <div className="activity-display">
         <div className="activity-readout">
           <span><time dateTime={inspected.date}>{inspected.label}</time> · UTC</span>
-          <strong>{metric.format(inspected[metricKey])}</strong>
+          <strong><span className="activity-swatch" aria-hidden="true" />{metric.format(inspected[metricKey])}</strong>
           <span className="activity-unit">{metric.label === "Spend" ? "Estimated spend" : metric.label}</span>
         </div>
         <div className="activity-grid">
           <div className="activity-axis" aria-hidden="true">
-            {[4, 3, 2, 1, 0].map((tick) => <span key={tick}>{metric.format(step * tick)}</span>)}
+            {ticks.map(({ value }) => <span key={value}>{metric.format(value)}</span>)}
           </div>
           <div className="activity-plot" style={{ gridTemplateColumns: "repeat(" + daily.length + ", minmax(0, 1fr))" }}
             role="group" aria-label={"Daily " + metric.label.toLowerCase() + " chart"} onPointerLeave={() => setHovered(null)}>
+            <svg className="activity-svg" viewBox={"0 0 " + PLOT_WIDTH + " " + PLOT_HEIGHT} preserveAspectRatio="none" aria-hidden="true">
+              {ticks.map(({ y }) => <path key={y} className="activity-gridline" d={"M0 " + y + "H" + PLOT_WIDTH} />)}
+              {hasRuns && (
+                <path className="activity-guide" d={"M" + center(inspectedIndex) + " 0V" + PLOT_HEIGHT} />
+              )}
+              {daily.map((day, index) => {
+                const height = day[metricKey] / (step * 4) * (PLOT_HEIGHT - 1);
+                return height > 0 && (
+                  <rect key={day.date} className="activity-bar" data-inspected={index === inspectedIndex}
+                    x={center(index) - barWidth / 2} y={PLOT_HEIGHT - 1 - height} width={barWidth} height={height} rx={Math.min(2, barWidth / 4)} />
+                );
+              })}
+            </svg>
             {daily.map((day, index) => {
               const value = day[metricKey];
               return (
@@ -86,14 +112,19 @@ export function UsageActivity({ daily, hasRuns }: { daily: UsageDay[]; hasRuns: 
                   onFocus={() => { setSelected(index); setHovered(null); }}
                   onPointerEnter={() => setHovered(index)}
                   onClick={() => setSelected(index)}
-                  onKeyDown={(event) => inspectWithKeyboard(event, index)}>
-                  <span aria-hidden="true" className="activity-bar" data-zero={value === 0} style={{ height: (value / (step * 4) * 100) + "%" }} />
-                </button>
+                  onKeyDown={(event) => inspectWithKeyboard(event, index)} />
               );
             })}
             {!hasRuns && (
               <div className="activity-empty">
-                <div><strong>No runs in this period</strong><Link href="/runs#task-input">Start a run</Link></div>
+                <div>
+                  <svg viewBox="0 0 44 32" width="44" height="32" fill="none" aria-hidden="true">
+                    <path d="M5 5v22h34M11 19h6m5-6h6m5-6h6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                    <path d="M13 19v8m12-14v14m12-20v20" stroke="currentColor" strokeDasharray="1 3" strokeWidth="1.4" />
+                  </svg>
+                  <strong>No runs in this period</strong>
+                  <Link href="/runs#task-input">Start a run</Link>
+                </div>
               </div>
             )}
           </div>

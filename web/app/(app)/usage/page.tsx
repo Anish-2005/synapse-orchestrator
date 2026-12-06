@@ -34,6 +34,10 @@ export default async function UsagePage({ searchParams }: { searchParams?: Promi
       <header className="page-head">
         <div>
           <h1 className="page-title">Usage</h1>
+          <p className="page-desc usage-date-range">
+            <time dateTime={daily[0].date}>{daily[0].label}</time> – <time dateTime={daily[daily.length - 1].date}>{daily[daily.length - 1].label}</time>
+            <span>UTC</span>
+          </p>
         </div>
         <nav className="usage-period" aria-label="Usage period">
           {periods.map((period) => (
@@ -49,7 +53,15 @@ export default async function UsagePage({ searchParams }: { searchParams?: Promi
             <h2 id="ledger-title">Summary</h2>
           </header>
           <dl>
-            <div className="ledger-primary"><dt>Estimated spend</dt><dd>{formatCost(cost)}</dd><span>{runs ? formatCost(cost / runs) + " per run · USD" : "USD"}</span></div>
+            <div className="ledger-primary">
+              <dt>Estimated spend</dt><dd>{formatCost(cost)}</dd><span>{runs ? formatCost(cost / runs) + " per run · USD" : "USD"}</span>
+              <svg className="ledger-routing" width="110" height="106" viewBox="0 0 110 106" fill="none" aria-hidden="true">
+                <path d="M108 18H81a16 16 0 0 0-16 16v30a18 18 0 0 1-18 18H23M108 39H88a10 10 0 0 0-10 10v16a28 28 0 0 1-28 28H38M108 60H98a8 8 0 0 0-8 8 34 34 0 0 1-34 34" stroke="currentColor" strokeWidth="1" />
+                <circle cx="23" cy="82" r="2.5" fill="currentColor" />
+                <circle cx="38" cy="93" r="2.5" stroke="currentColor" />
+                <circle cx="78" cy="53" r="2.5" fill="currentColor" />
+              </svg>
+            </div>
             <div><dt>Total runs</dt><dd>{integer(runs)}</dd></div>
             <div><dt>Acceptance rate</dt><dd>{runs ? Math.round(accepted / runs * 100) + "%" : "—"}</dd><span>{runs ? integer(accepted) + " of " + integer(runs) + " accepted" : "No runs to review"}</span></div>
             <div><dt>Tokens used</dt><dd>{formatTokens(tokens)}</dd><span>{formatTokens(usage.tokens_in)} in · {formatTokens(usage.tokens_out)} out</span></div>
