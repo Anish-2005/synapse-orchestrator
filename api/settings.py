@@ -3,8 +3,6 @@ from __future__ import annotations
 
 import os
 from functools import lru_cache
-from typing import Optional
-
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,7 +15,7 @@ class Settings(BaseSettings):
 
     # --- firebase auth ----------------------------------------------------
     # Project id shown in the Firebase console. Empty disables /auth/firebase.
-    firebase_project_id: str = "synapse-8ebfb"
+    firebase_project_id: str = ""
 
     # --- infrastructure -------------------------------------------------
     database_url: str = "sqlite:///./synapse.db"
@@ -30,7 +28,7 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 60 * 24 * 7
 
     # --- app -------------------------------------------------------------
-    frontend_url: str = "http://localhost:5173"
+    frontend_url: str = "http://localhost:3000"
     environment: str = "development"
     # auto -> celery if a broker is configured, else run inline in-process
     job_dispatch: str = "auto"  # auto | celery | inline

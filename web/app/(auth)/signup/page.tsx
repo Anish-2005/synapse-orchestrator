@@ -6,8 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { exchangeFirebaseToken, firebaseErrorMessage, setWsToken } from "@/lib/client";
-import { auth, googleProvider } from "@/lib/firebase";
+import { exchangeFirebaseToken, firebaseErrorMessage, setWsToken, submitCredentials } from "@/lib/client";
+import { firebaseEnabled, getFirebaseAuth, googleProvider } from "@/lib/firebase";
 import { IconEye, IconEyeOff } from "@/components/icons";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -23,11 +23,18 @@ export default function SignupPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const complete = async (idToken: string, extra?: { org_name?: string; invite_code?: string }) => {
-    const tok = await exchangeFirebaseToken(idToken, extra);
-    setWsToken(tok.access_token);
+  const complete = (token: string) => {
+    setWsToken(token);
     router.push("/runs");
     router.refresh();
+  };
+
+  const firebaseSignup = async (idToken: string) => {
+    const invite = inviteCode.trim();
+    const token = await exchangeFirebaseToken(idToken, invite
+      ? { invite_code: invite }
+      : { org_name: orgName.trim() || `${name.trim() || email.split("@")[0]}'s Org` });
+    complete(token.access_token);
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -35,11 +42,17 @@ export default function SignupPage() {
     setError("");
     setBusy(true);
     try {
-      const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
-      const invite = inviteCode.trim();
-      await complete(await cred.user.getIdToken(), invite
-        ? { invite_code: invite }
-        : { org_name: orgName.trim() || `${name.trim() || email.split("@")[0]}'s Org` });
+      if (firebaseEnabled) {
+        const cred = await createUserWithEmailAndPassword(getFirebaseAuth(), email.trim(), password);
+        await firebaseSignup(await cred.user.getIdToken());
+      } else {
+        const code = inviteCode.trim();
+        const credentials = { email: email.trim(), password, name: name.trim() };
+        const token = code
+          ? await submitCredentials("signup/invite", { ...credentials, code })
+          : await submitCredentials("signup", { ...credentials, org_name: orgName.trim() });
+        complete(token.access_token);
+      }
     } catch (err) {
       setError(firebaseErrorMessage(err));
     } finally {
@@ -51,11 +64,8 @@ export default function SignupPage() {
     setError("");
     setBusy(true);
     try {
-      const cred = await signInWithPopup(auth, googleProvider);
-      const invite = inviteCode.trim();
-      await complete(await cred.user.getIdToken(), invite
-        ? { invite_code: invite }
-        : { org_name: orgName.trim() || `${name.trim() || email.split("@")[0]}'s Org` });
+      const cred = await signInWithPopup(getFirebaseAuth(), googleProvider);
+      await firebaseSignup(await cred.user.getIdToken());
     } catch (err) {
       setError(firebaseErrorMessage(err));
     } finally {
@@ -70,7 +80,8 @@ export default function SignupPage() {
         value={password}
         onChange={(e) => setPassword(e.target.value)}
         autoComplete="new-password"
-        minLength={6}
+        minLength={firebaseEnabled ? 6 : 8}
+        maxLength={128}
         required
         style={{ width: "100%", paddingRight: 40 }}
       />
@@ -100,7 +111,7 @@ export default function SignupPage() {
       </div>
       <label>
         Name
-        <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
+        <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={120} required />
       </label>
       <label>
         Email
@@ -115,7 +126,7 @@ export default function SignupPage() {
       <label>
         Password
         {toggle}
-        <span className="field-hint">At least 6 characters</span>
+        <span className="field-hint">At least {firebaseEnabled ? 6 : 8} characters</span>
       </label>
       <label>
         Organization {inviteCode.trim() ? "(joined via invite)" : ""}
@@ -123,16 +134,17 @@ export default function SignupPage() {
           value={orgName}
           onChange={(e) => setOrgName(e.target.value)}
           placeholder="Acme Inc"
+          maxLength={120}
           disabled={Boolean(inviteCode.trim())}
           required={!inviteCode.trim()}
         />
       </label>
       <label>
         Invite code <span className="hint">(optional — join an existing team)</span>
-        <input value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} placeholder="…" />
+        <input value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} maxLength={64} />
       </label>
       {error && (
-        <div className="error" style={{ background: "var(--red-soft)", border: "1px solid rgba(244,122,134,0.3)", padding: "9px 12px", borderRadius: 8 }}>
+        <div className="error" role="alert" style={{ background: "var(--red-soft)", border: "1px solid rgba(244,122,134,0.3)", padding: "9px 12px", borderRadius: 8 }}>
           {error}
         </div>
       )}
@@ -145,7 +157,7 @@ export default function SignupPage() {
           "Create account"
         )}
       </button>
-      <div className="divider">
+      {firebaseEnabled && <><div className="divider">
         <span>or</span>
       </div>
       <button type="button" className="btn google" onClick={google} disabled={busy}>
@@ -168,7 +180,7 @@ export default function SignupPage() {
           />
         </svg>
         Continue with Google
-      </button>
+      </button></>}
       <p className="auth-switch">
         Already have an account?{" "}
         <Link href="/login" className="link">

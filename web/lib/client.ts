@@ -43,14 +43,17 @@ export async function exchangeFirebaseToken(
   idToken: string,
   extra?: { org_name?: string; invite_code?: string }
 ): Promise<TokenOut> {
-  const res = await fetch("/api/auth/firebase", {
+  return submitCredentials("firebase", { id_token: idToken, ...extra });
+}
+
+export function submitCredentials(
+  action: "login" | "signup" | "signup/invite" | "firebase",
+  credentials: Record<string, string>
+): Promise<TokenOut> {
+  return clientFetch<TokenOut>(`/api/auth/${action}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id_token: idToken, ...extra }),
+    body: JSON.stringify(credentials),
   });
-  const data = await res.json();
-  if (!res.ok) throw new ClientError(res.status, extractDetailMessage(data, "Authentication failed"));
-  return data as TokenOut;
 }
 
 export function firebaseErrorMessage(err: unknown): string {

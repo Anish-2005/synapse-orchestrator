@@ -6,8 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { auth, googleProvider } from "@/lib/firebase";
-import { exchangeFirebaseToken, firebaseErrorMessage, setWsToken } from "@/lib/client";
+import { firebaseEnabled, getFirebaseAuth, googleProvider } from "@/lib/firebase";
+import { exchangeFirebaseToken, firebaseErrorMessage, setWsToken, submitCredentials } from "@/lib/client";
 import { IconEye, IconEyeOff } from "@/components/icons";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -20,9 +20,8 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const complete = async (idToken: string) => {
-    const tok = await exchangeFirebaseToken(idToken);
-    setWsToken(tok.access_token);
+  const complete = (token: string) => {
+    setWsToken(token);
     router.push("/runs");
     router.refresh();
   };
@@ -32,8 +31,14 @@ export default function LoginPage() {
     setError("");
     setBusy(true);
     try {
-      const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
-      await complete(await cred.user.getIdToken());
+      if (firebaseEnabled) {
+        const cred = await signInWithEmailAndPassword(getFirebaseAuth(), email.trim(), password);
+        const token = await exchangeFirebaseToken(await cred.user.getIdToken());
+        complete(token.access_token);
+      } else {
+        const token = await submitCredentials("login", { email: email.trim(), password });
+        complete(token.access_token);
+      }
     } catch (err) {
       setError(firebaseErrorMessage(err));
     } finally {
@@ -45,8 +50,9 @@ export default function LoginPage() {
     setError("");
     setBusy(true);
     try {
-      const cred = await signInWithPopup(auth, googleProvider);
-      await complete(await cred.user.getIdToken());
+      const cred = await signInWithPopup(getFirebaseAuth(), googleProvider);
+      const token = await exchangeFirebaseToken(await cred.user.getIdToken());
+      complete(token.access_token);
     } catch (err) {
       setError(firebaseErrorMessage(err));
     } finally {
@@ -100,7 +106,7 @@ export default function LoginPage() {
         </div>
       </label>
       {error && (
-        <div className="error" style={{ background: "var(--red-soft)", border: "1px solid rgba(244,122,134,0.3)", padding: "9px 12px", borderRadius: 8 }}>
+        <div className="error" role="alert" style={{ background: "var(--red-soft)", border: "1px solid rgba(244,122,134,0.3)", padding: "9px 12px", borderRadius: 8 }}>
           {error}
         </div>
       )}
@@ -113,7 +119,7 @@ export default function LoginPage() {
           "Sign in"
         )}
       </button>
-      <div className="divider">
+      {firebaseEnabled && <><div className="divider">
         <span>or</span>
       </div>
       <button type="button" className="btn google" onClick={google} disabled={busy}>
@@ -136,7 +142,7 @@ export default function LoginPage() {
           />
         </svg>
         Continue with Google
-      </button>
+      </button></>}
       <p className="auth-switch">
         No account?{" "}
         <Link href="/signup" className="link">
