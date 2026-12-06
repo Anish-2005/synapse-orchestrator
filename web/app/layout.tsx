@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 
+import { AppBackground } from "@/components/AppBackground";
 import "@fontsource-variable/inter";
 import "./globals.css";
 import "./operations.css";
@@ -37,7 +38,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body>{children}</body>
+      <body>
+        <AppBackground />
+        {children}
+      </body>
     </html>
   );
 }
