@@ -26,7 +26,7 @@ export default async function OrgPage() {
   if (!org) {
     return (
       <div className="page settings-page">
-        <PageHeading title="Workspace settings" icon={<IconSettings width={19} height={19} />} />
+        <PageHeading title="Workspace settings" />
         <section className="card org-card">
           <div className="org-access-denied">
             <span className="org-denied-icon">
@@ -42,7 +42,7 @@ export default async function OrgPage() {
 
   return (
     <div className="page settings-page">
-      <PageHeading title="Workspace settings" icon={<IconSettings width={19} height={19} />} />
+      <PageHeading title="Workspace settings" />
 
       <div className="settings-layout">
         <aside className="settings-index">

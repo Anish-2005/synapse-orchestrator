@@ -5,10 +5,10 @@ import { useSearchParams } from "next/navigation";
 import { PageHeading } from "@/components/PageHeading";
 import { StatusBadge, formatCost, formatTokens } from "@/components/StatusBadge";
 import { UsageActivity } from "@/components/UsageActivity";
-import { IconChart } from "@/components/icons";
 import type { UsageSummaryOut } from "@/lib/types";
 import { pushViewUrl, useInPlaceRequest } from "@/lib/useInPlaceRequest";
 import { USAGE_PERIODS, usagePath, usagePeriod } from "@/lib/view-queries";
+
 const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
 
 export function UsageDashboard({ initialUsage }: { initialUsage: UsageSummaryOut }) {
@@ -32,13 +32,13 @@ export function UsageDashboard({ initialUsage }: { initialUsage: UsageSummaryOut
 
   return (
     <div className="page usage-page">
-      <PageHeading title="Usage" icon={<IconChart width={19} height={19} />} actions={
-        <nav className="usage-period" aria-label="Usage period">
+      <PageHeading title="Usage" actions={
+        <div className="usage-period" role="group" aria-label="Usage period">
           {USAGE_PERIODS.map((days) => (
             <button key={days} type="button" aria-pressed={period === days}
               onClick={() => pushViewUrl(days === 30 ? "/usage" : "/usage?days=" + days)}>{days} days</button>
           ))}
-        </nav>
+        </div>
       }>
         <p className="page-desc usage-date-range">
           <time dateTime={daily[0].date}>{daily[0].label}</time> – <time dateTime={daily[daily.length - 1].date}>{daily[daily.length - 1].label}</time>

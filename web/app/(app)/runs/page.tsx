@@ -6,7 +6,6 @@ import { RunActivitySummary } from "@/components/RunActivitySummary";
 import { RunList } from "@/components/RunList";
 import { fetchRuns, fetchUsage } from "@/lib/server";
 import { runFilters, runListPath } from "@/lib/view-queries";
-import { IconActivity } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Runs" };
@@ -24,7 +23,7 @@ export default async function RunsPage({
 
   return (
     <div className="page runs-page">
-      <PageHeading title="Runs" icon={<IconActivity width={19} height={19} />} />
+      <PageHeading title="Runs" />
       <div className={usage ? "dispatch-stack" : "dispatch-stack single"}>
         <NewRunForm />
         {usage && <RunActivitySummary usage={usage} />}

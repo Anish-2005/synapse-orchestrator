@@ -37,8 +37,8 @@
   --page-width: 1330px;
   --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
   --sans: "Inter Variable", Inter, system-ui, sans-serif;
-  --heading-size: clamp(24px, 2.25vw, 30px);
-  --heading-tracking: -.036em;
+  --heading-size: clamp(22px, 1.85vw, 27px);
+  --heading-tracking: -.026em;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -342,25 +342,12 @@ input:disabled { color: var(--muted); background: var(--surface-2); }
 .page-head > div:first-child { min-width: 0; }
 .page-title, .auth-title, .terminal-state h1 {
   font-size: var(--heading-size);
-  font-weight: 650;
+  font-weight: 630;
   letter-spacing: var(--heading-tracking);
-  line-height: 1.16;
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
-.section-page-head { align-items: center; min-height: 52px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
-.page-heading { display: flex; min-width: 0; align-items: center; gap: 11px; }
-.page-heading-text { min-width: 0; }
-.page-heading-icon {
-  display: grid;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  place-items: center;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface-1);
-  color: var(--accent);
-}
+.section-page-head { align-items: center; row-gap: 8px; }
 .page-desc { margin-top: 7px; color: var(--text-dim); }
 .toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .card, .data-panel {
@@ -533,7 +520,7 @@ input:disabled { color: var(--muted); background: var(--surface-2); }
 .terminal-state .toolbar { justify-content: center; margin-top: 5px; }
 .skeleton { display: block; height: 13px; width: 76%; border-radius: 6px; background: var(--surface-3); animation: pulse 1.4s ease-in-out infinite alternate; }
 .skeleton.short { width: 5rem; max-width: 75%; }
-.skeleton.heading { height: 32px; max-width: 11rem; margin-bottom: 10px; }
+.skeleton.heading { height: 23px; max-width: 7rem; }
 .skeleton.lead { width: min(22rem, 85%); }
 .console-skeleton { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 .skeleton-panel { min-height: 230px; padding: 20px; background: var(--surface-1); }
@@ -553,8 +540,6 @@ input:disabled { color: var(--muted); background: var(--surface-2); }
   .workspace-home .brand { gap: 6px; font-size: 17px; }
   .workspace-home .brand-mark { width: 28px; height: 28px; }
   .page { gap: 18px; padding-top: 20px; }
-  .section-page-head { row-gap: 10px; padding-bottom: 11px; }
-  .page-heading-icon { width: 32px; height: 32px; }
   .console-skeleton { grid-template-columns: minmax(0, 1fr); }
   .skeleton-panel + .skeleton-panel { min-height: 130px; border-left: 0; border-top: 1px solid var(--border); }
 }
