@@ -332,16 +332,17 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   margin: auto;
 }
 .workspace-home { display: inline-flex; justify-self: start; align-items: center; min-height: 40px; }
-.brand { display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 720; letter-spacing: -.045em; white-space: nowrap; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-size: 20px; font-weight: 690; letter-spacing: -.04em; white-space: nowrap; }
 .brand-mark {
-  display: inline-grid;
-  width: 30px;
-  height: 30px;
-  place-items: center;
-  border-radius: 6px;
-  background: var(--accent-soft);
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
   color: var(--accent);
 }
+.brand-mark svg { display: block; overflow: visible; }
 .workspace-nav { display: flex; align-items: center; gap: 2px; }
 .workspace-nav a {
   display: block;
@@ -719,8 +720,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   .workspace-mobile-nav { display: block; }
   .workspace-actions { gap: 0; }
   .workspace-account-trigger { width: 40px; padding: 0; }
-  .workspace-home .brand { gap: 6px; font-size: 17px; }
-  .workspace-home .brand-mark { width: 28px; height: 28px; }
+  .workspace-home .brand { gap: 7px; font-size: 17px; }
+  .workspace-home .brand-mark { width: 30px; height: 30px; }
   .page { gap: 18px; padding-top: 20px; }
   .console-skeleton { grid-template-columns: minmax(0, 1fr); }
   .skeleton-panel + .skeleton-panel { min-height: 130px; border-left: 0; border-top: 1px solid var(--border); }

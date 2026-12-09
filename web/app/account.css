@@ -16,7 +16,7 @@
 .auth-panel { display: grid; grid-template-rows: auto 1fr; min-width: 0; min-height: 100dvh; padding-inline: clamp(26px, 5.8vw, 84px); }
 .auth-topbar { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 66px; border-bottom: 1px solid var(--border); }
 .auth-topbar .brand { font-size: 18px; }
-.auth-topbar .brand-mark { width: 28px; height: 28px; }
+.auth-topbar .brand-mark { width: 30px; height: 30px; }
 .auth-centered {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
