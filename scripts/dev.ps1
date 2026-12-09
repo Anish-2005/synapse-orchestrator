@@ -21,14 +21,14 @@ if ($Service -eq 'api') {
         $env:FIREBASE_PROJECT_ID = $env:FIREBASE_PROJECT_ID ?? 'synapse-8ebfb'
         $env:FRONTEND_URL = 'http://localhost:3000'
         $env:JWT_SECRET = 'synapse-local-dev-only-change-before-deploying'
-        python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir api --reload-dir core
+        python -m uvicorn synapse_api.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir synapse_api --reload-dir core
         exit $LASTEXITCODE
     } finally {
         Pop-Location
     }
 }
 
-Push-Location (Join-Path $projectRoot web)
+Push-Location $projectRoot
 try {
     $env:INTERNAL_API_URL = $apiUrl
     $env:NEXT_PUBLIC_API_URL = $apiUrl

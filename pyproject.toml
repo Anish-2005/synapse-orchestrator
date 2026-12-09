@@ -28,10 +28,7 @@ dependencies = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["api", "api.*", "core", "core.*", "cli", "cli.*"]
+include = ["synapse_api", "synapse_api.*", "core", "core.*", "cli", "cli.*"]
 
 [tool.uv]
 package = false
-
-[[tool.vercel.subscribers]]
-entrypoint = "api.workers.vercel_queue"

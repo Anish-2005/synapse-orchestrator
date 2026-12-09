@@ -13,7 +13,7 @@ def make_celery() -> Celery:
         "synapse",
         broker=settings.broker_url or "memory://",
         backend=settings.broker_url or "rpc://",
-        include=["api.workers.tasks"],
+        include=["synapse_api.workers.tasks"],
     )
     app.conf.update(
         task_serializer="json",

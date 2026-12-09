@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "functions": {
+    "api/backend.py": {
+      "maxDuration": 240
+    },
+    "app/api/queues/runs/route.ts": {
+      "maxDuration": 300,
+      "experimentalTriggers": [{ "type": "queue/v2beta", "topic": "synapse-runs" }]
+    }
+  }
+}

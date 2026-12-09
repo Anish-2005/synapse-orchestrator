@@ -3,7 +3,8 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { API_URL, TOKEN_COOKIE } from "./constants";
+import { backendFetch } from "./backend";
+import { TOKEN_COOKIE } from "./constants";
 import { extractDetailMessage } from "./errors";
 import { runListPath, usagePath } from "./view-queries";
 import type {
@@ -28,7 +29,7 @@ export class ApiError extends Error {
 
 async function backend<T>(path: string, init?: RequestInit): Promise<T> {
   const token = (await cookies()).get(TOKEN_COOKIE)?.value;
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await backendFetch(path, {
     ...init,
     headers: {
       "Content-Type": "application/json",
@@ -58,7 +59,7 @@ export async function getSession(): Promise<UserOut | null> {
   try {
     const token = (await cookies()).get(TOKEN_COOKIE)?.value;
     if (!token) return null;
-    const res = await fetch(`${API_URL}/api/v1/auth/me`, {
+    const res = await backendFetch("/api/v1/auth/me", {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });

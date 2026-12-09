@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-import { API_URL } from "@/lib/constants";
+import { backendFetch } from "@/lib/backend";
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
@@ -9,8 +9,7 @@ async function forward(request: NextRequest, context: RouteContext): Promise<Res
   if (path.some((segment) => !/^[\w-]+$/.test(segment))) {
     return Response.json({ detail: "API route not found" }, { status: 404 });
   }
-  const upstream = new URL(`${API_URL}/api/v1/${path.map(encodeURIComponent).join("/")}`);
-  upstream.search = request.nextUrl.search;
+  const upstream = `/api/v1/${path.map(encodeURIComponent).join("/")}${request.nextUrl.search}`;
 
   const headers = new Headers();
   for (const name of ["authorization", "x-api-key", "content-type"]) {
@@ -19,7 +18,7 @@ async function forward(request: NextRequest, context: RouteContext): Promise<Res
   }
 
   try {
-    const response = await fetch(upstream, {
+    const response = await backendFetch(upstream, {
       method: request.method,
       headers,
       body: request.body ? await request.arrayBuffer() : undefined,

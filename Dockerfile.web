@@ -3,10 +3,14 @@ FROM node:24-alpine AS build
 
 WORKDIR /app
 
-COPY web/package.json web/package-lock.json ./
+COPY package.json package-lock.json ./
 RUN npm ci
 
-COPY web/ .
+COPY app ./app
+COPY components ./components
+COPY lib ./lib
+COPY public ./public
+COPY next.config.ts proxy.ts tsconfig.json ./
 ARG NEXT_PUBLIC_API_URL=http://localhost:8000
 ARG NEXT_PUBLIC_FIREBASE_API_KEY
 ARG NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN

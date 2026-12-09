@@ -24,9 +24,9 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from api.database import Base, get_db, init_db, reset_engine, reset_sessionmaker
-from api.main import app
-from api.settings import get_settings, reset_settings
+from synapse_api.database import Base, get_db, init_db, reset_engine, reset_sessionmaker
+from synapse_api.main import app
+from synapse_api.settings import get_settings, reset_settings
 
 
 @pytest.fixture()
@@ -44,7 +44,7 @@ def client(tmp_path):
     init_db()
 
     def override_get_db():
-        import api.database as _db_mod
+        import synapse_api.database as _db_mod
         db = _db_mod.SessionLocal()
         try:
             yield db
@@ -78,7 +78,7 @@ def _auth_headers(token: str) -> dict:
 
 
 def test_dispatch_failure_releases_the_run_slot(client, monkeypatch):
-    from api.routers import runs
+    from synapse_api.routers import runs
 
     signup = client.post("/api/v1/auth/signup", json={
         "email": "dispatch@example.com", "name": "Dispatch", "password": "long-test-password",
@@ -343,7 +343,7 @@ def test_firebase_auth_disabled_when_not_configured(client):
     ("anonymous", False, 403),
 ])
 def test_firebase_sign_in_providers(client, monkeypatch, provider, verified, expected_status):
-    from api.routers import auth
+    from synapse_api.routers import auth
 
     monkeypatch.setattr(get_settings(), "firebase_project_id", "test-project")
     claims = {
@@ -379,9 +379,9 @@ def test_usage_summary(client):
 
 def test_usage_summary_exceeds_twenty_runs(client):
     """Inject 25 completed runs directly via SQLAlchemy and verify usage aggregation."""
-    from api.models import Run
-    from api.timeutil import utcnow
-    import api.database as _db_mod
+    from synapse_api.models import Run
+    from synapse_api.timeutil import utcnow
+    import synapse_api.database as _db_mod
 
     token = client.post("/api/v1/auth/signup", json={
         "email": "bulk@usage.io", "name": "Bulk", "password": "supersecret123", "org_name": "BulkCo"

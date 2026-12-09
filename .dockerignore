@@ -6,6 +6,10 @@
 **/__pycache__
 **/.pytest_cache
 **/*.db*
+node_modules
+.next
+next-env.d.ts
+*.tsbuildinfo
 web/.next
 web/.next-dev
 web/next-env.d.ts

@@ -61,7 +61,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.api
-    command: ["celery", "-A", "api.workers.celery_app:celery_app", "worker", "--loglevel=info", "--concurrency=2"]
+    command: ["celery", "-A", "synapse_api.workers.celery_app:celery_app", "worker", "--loglevel=info", "--concurrency=2"]
     environment: *backend-environment
     restart: unless-stopped
     depends_on:

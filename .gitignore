@@ -17,6 +17,10 @@ venv/
 trace.json
 
 # node / web
+node_modules/
+/.next/
+/next-env.d.ts
+/*.tsbuildinfo
 web/node_modules/
 web/dist/
 web/.vite/

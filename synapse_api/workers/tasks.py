@@ -5,7 +5,7 @@ thread in the API process, used in dev/tests). It:
 
   - marks the run `running`,
   - runs the core orchestrator with an event sink that stores every event
-    and side-effect row (see api/events.py),
+    and side-effect row (see synapse_api/events.py),
   - tallies token usage from the LLM sink and computes cost,
   - finalizes the run (status, trace JSON, totals, stream-end sentinel).
 """

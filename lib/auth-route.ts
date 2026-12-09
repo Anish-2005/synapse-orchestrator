@@ -2,7 +2,8 @@ import "server-only";
 
 import { NextRequest, NextResponse } from "next/server";
 
-import { API_URL, TOKEN_COOKIE } from "./constants";
+import { backendFetch } from "./backend";
+import { TOKEN_COOKIE } from "./constants";
 
 export async function createSession(request: NextRequest, action: "login" | "signup" | "signup/invite" | "firebase") {
   if (request.headers.get("content-type")?.split(";", 1)[0].trim() !== "application/json") {
@@ -17,7 +18,7 @@ export async function createSession(request: NextRequest, action: "login" | "sig
   }
 
   try {
-    const result = await fetch(`${API_URL}/api/v1/auth/${action}`, {
+    const result = await backendFetch(`/api/v1/auth/${action}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
