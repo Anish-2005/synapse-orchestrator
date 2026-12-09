@@ -68,7 +68,7 @@ export function UsageActivity({ daily, hasRuns, pending }: { daily: UsageDay[]; 
     <section className="activity-panel" data-metric={metricKey} aria-labelledby="activity-title" aria-busy={pending}>
       <header className="activity-head">
         <h2 id="activity-title">Daily activity</h2>
-        {hasRuns && <div className="activity-switch" role="group" aria-label="Chart metric">
+        {hasRuns && <div className="segment" role="group" aria-label="Chart metric">
           {metrics.map(({ key, label }) => (
             <button type="button" key={key} aria-pressed={metricKey === key} onClick={() => {
               setMetric(key);

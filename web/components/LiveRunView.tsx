@@ -178,11 +178,12 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
           </div>
 
           {liveIterations.length > 1 && (
-            <div className="chip-row">
+            <div className="chip-row" role="group" aria-label="Run iteration">
               {liveIterations.map((i) => (
                 <button
                   key={i.iteration_number}
-                  className={`chip${selected === i.iteration_number ? " active" : ""}`}
+                  type="button"
+                  className="chip"
                   aria-pressed={selected === i.iteration_number}
                   onClick={() => setSelected(i.iteration_number)}
                 >

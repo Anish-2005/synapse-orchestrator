@@ -33,7 +33,7 @@ export function UsageDashboard({ initialUsage }: { initialUsage: UsageSummaryOut
   return (
     <div className="page usage-page">
       <PageHeading title="Usage" actions={
-        <div className="usage-period" role="group" aria-label="Usage period">
+        <div className="segment usage-period" role="group" aria-label="Usage period">
           {USAGE_PERIODS.map((days) => (
             <button key={days} type="button" aria-pressed={period === days}
               onClick={() => pushViewUrl(days === 30 ? "/usage" : "/usage?days=" + days)}>{days} days</button>

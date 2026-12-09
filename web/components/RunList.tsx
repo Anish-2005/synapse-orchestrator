@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { IconArrowRight, IconRefresh, IconSearch } from "./icons";
+import { useEffect, useRef, useState } from "react";
+import { IconArrowRight, IconRefresh, IconSearch, IconX } from "./icons";
+import { SelectControl } from "./SelectControl";
 import { PassedBadge, StatusBadge, formatCost, formatRel, formatTokens } from "./StatusBadge";
 import type { RunListOut } from "@/lib/types";
 import { asUtcTimestamp } from "@/lib/date";
@@ -24,12 +25,19 @@ export function RunList({ initialData, initialUrl }: { initialData: RunListOut; 
   const { data, pending, error, refresh } = useInPlaceRequest(runListPath(status, search, requestedPage), initialUrl, initialData);
   const { runs, total, page, page_size: pageSize } = data;
   const [searchInput, setSearchInput] = useState(search);
+  const searchField = useRef<HTMLInputElement>(null);
   const [viewChoice, setView] = useState<"table" | "cards" | null>(null);
   const [narrow, setNarrow] = useState(false);
   const view = viewChoice ?? (narrow ? "cards" : "table");
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const filtered = Boolean(search || status);
   const activeFilter = status || "all";
+
+  function clearSearch() {
+    setSearchInput("");
+    if (search) pushViewUrl(historyUrl(status, ""));
+    searchField.current?.focus();
+  }
 
   useEffect(() => setSearchInput(search), [search]);
   useEffect(() => {
@@ -48,7 +56,7 @@ export function RunList({ initialData, initialUrl }: { initialData: RunListOut; 
           <span className="history-count" role="status">{pending ? "Updating…" : error ? "Previous results" : total.toLocaleString() + (total === 1 ? " run" : " runs")}</span>
         </div>
         <div className="history-actions">
-          <div className="view-toggle" role="group" aria-label="View mode">
+          <div className="segment segment-icons" role="group" aria-label="View mode">
             <button type="button" onClick={() => setView("table")} aria-pressed={view === "table"} aria-label="Table view" title="Table view">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
                 <path d="M5 6h14M5 12h14M5 18h14" />
@@ -60,7 +68,7 @@ export function RunList({ initialData, initialUrl }: { initialData: RunListOut; 
               </svg>
             </button>
           </div>
-          <button type="button" className="history-refresh" aria-label="Refresh runs" title="Refresh runs" disabled={pending} onClick={refresh}>
+          <button type="button" className="btn icon ghost history-refresh" aria-label="Refresh runs" title="Refresh runs" disabled={pending} onClick={refresh}>
             <IconRefresh width={17} height={17} />
           </button>
         </div>
@@ -74,20 +82,25 @@ export function RunList({ initialData, initialUrl }: { initialData: RunListOut; 
             </button>
           ))}
         </div>
-        <select className="history-status-select" aria-label="Filter by status" value={activeFilter}
+        <SelectControl className="history-status-select" aria-label="Filter by status" value={activeFilter}
           onChange={(event) => pushViewUrl(historyUrl(event.target.value, search))}>
           {RUN_FILTERS.map((filter) => (
             <option key={filter} value={filter}>{filter === "all" ? "All statuses" : filter.charAt(0).toUpperCase() + filter.slice(1)}</option>
           ))}
-        </select>
-        <form className="history-search" role="search" onSubmit={(event) => {
+        </SelectControl>
+        <form className="control-frame history-search" role="search" onSubmit={(event) => {
           event.preventDefault();
           pushViewUrl(historyUrl(status, searchInput.trim()));
         }}>
           <IconSearch className="history-search-icon" width={16} height={16} />
-          <input type="search" placeholder="Search task, model, or ID" aria-label="Search run history"
+          <input ref={searchField} type="search" placeholder="Search task, model, or ID" aria-label="Search run history"
             value={searchInput} onChange={(event) => setSearchInput(event.target.value)} />
-          <button type="submit" aria-label="Search" title="Search">
+          {(searchInput || search) && (
+            <button type="button" className="control-action" onClick={clearSearch} aria-label="Clear search" title="Clear search">
+              <IconX width={14} height={14} />
+            </button>
+          )}
+          <button type="submit" className="history-search-submit" aria-label="Search" title="Search">
             <span>Search</span><IconSearch width={15} height={15} />
           </button>
         </form>
