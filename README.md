@@ -1,5 +1,7 @@
 # Synapse Orchestrator
 
+[Contributing](CONTRIBUTING.md) · [MIT License](LICENSE)
+
 Self-architecting multi-agent orchestration as a service. The **Meta-Planner**
 designs a bespoke agent team (roles + dependency graph) per task; the **Agent
 Factory** compiles it into a LangGraph graph and runs it; the **Critic** scores
