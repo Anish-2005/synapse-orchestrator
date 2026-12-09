@@ -1,131 +1,171 @@
-# Synapse Orchestrator
+<div align="center">
+  <img src="web/app/icon.svg" width="76" height="76" alt="Synapse mark" />
+  <h1>Synapse Orchestrator</h1>
+  <p><strong>Agent teams that adapt to the task.</strong></p>
+  <p>Describe an objective. Synapse assembles a purpose-built team of AI agents, runs their workflow, reviews the result, and redesigns the team when it needs another pass.</p>
+  <p>
+    <a href="https://github.com/Anish-2005/synapse-orchestrator/actions/workflows/ci.yml"><img src="https://github.com/Anish-2005/synapse-orchestrator/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-284f7a.svg" alt="MIT License" /></a>
+    <img src="https://img.shields.io/badge/Python-3.12%2B-284f7a.svg?logo=python&logoColor=white" alt="Python 3.12 or newer" />
+    <img src="https://img.shields.io/badge/Next.js-16-284f7a.svg?logo=nextdotjs&logoColor=white" alt="Next.js 16" />
+  </p>
+  <p><a href="#get-started">Get started</a> · <a href="#how-it-works">How it works</a> · <a href="#architecture">Architecture</a> · <a href="CONTRIBUTING.md">Contributing</a></p>
+</div>
 
-[Contributing](CONTRIBUTING.md) · [MIT License](LICENSE)
+---
 
-Self-architecting multi-agent orchestration as a service. The **Meta-Planner**
-designs a bespoke agent team (roles + dependency graph) per task; the **Agent
-Factory** compiles it into a LangGraph graph and runs it; the **Critic** scores
-the result and, on failure, feeds its feedback back to the Meta-Planner, which
-redesigns the team — not a retry with the same graph. Works fully offline in
-mock LLM mode (zero cost, deterministic).
+## What Synapse does
 
-## Stack
+Most agent runners execute a fixed workflow. Synapse builds a workflow for each
+task. A **Meta-Planner** selects agent roles and dependencies, the **Agent
+Factory** turns that plan into a runnable LangGraph workflow, and a **Critic**
+reviews the result. When important coverage is missing, its feedback goes back
+to the planner to redesign the team for another iteration.
 
-- `core/` — the sink-agnostic orchestration loop. Emits structured events
-  (`run.started`, `plan.generated`, `agent.started`, `critic.verdict`,
-  `run.rearchitecting`, …) through a single callback; the CLI and the web
-  service are interchangeable sinks.
-- `cli/` — event-driven terminal client (`python -m cli.main`).
-- `api/` — FastAPI service: org multi-tenancy, JWT + API keys, run lifecycle,
-  event persistence (source of truth) + Redis pub/sub fast path, WebSocket
-  streaming, Celery/inline workers, usage & cost aggregation.
-- `web/` — Next.js (App Router) dashboard: live agent graph, run history,
-  usage, org admin, email/password sign-in, and Google sign-in through Firebase.
-- `tests/` — full offline test suite (mock LLM, SQLite, inline dispatch).
+Runs stream live events to the dashboard and retain their plans, agent outputs,
+reviews, token usage, and costs for inspection. A deterministic mock model lets
+you explore the full run lifecycle locally without a model API key.
 
-## Run locally on Windows
+## How it works
 
-Install Python 3.12, Node.js 24, and PowerShell 7.
+```mermaid
+flowchart LR
+    U[Task] --> P[Meta-Planner]
+    P -->|Roles and dependencies| F[Agent Factory]
+    F --> G[LangGraph team]
+    G --> A[Agents execute]
+    A --> C[Critic review]
+    C -->|Accepted| R[Run result and trace]
+    C -->|Needs work: feedback| P
+```
+
+Each run produces an inspectable event trace. If review calls for another pass,
+Synapse creates a revised team using the critic's feedback instead of simply
+repeating the same graph.
+
+## Capabilities
+
+| Plan | Execute | Inspect |
+| --- | --- | --- |
+| Task-specific agent roles | Dependency-aware LangGraph runs | Live run events and agent graph |
+| Critic-driven team redesign | Inline or queued workers | Run history and JSON trace export |
+| Mock mode for local workflows | Org-scoped users and API keys | Token, cost, and outcome summaries |
+
+### Built for an end-to-end workflow
+
+- **Web app** — Next.js dashboard for runs, usage, organization settings, and
+  email/password or Google sign-in.
+- **API** — FastAPI service for authentication, organizations, run lifecycle,
+  event history, exports, and usage reporting.
+- **CLI and core** — event-driven Python client and sink-agnostic orchestration
+  engine.
+- **Streaming and recovery** — persisted events support replay; Redis provides
+  a fast pub/sub path, with reconnect and backfill for late clients.
+
+## Architecture
+
+| Area | Responsibility | Main technologies |
+| --- | --- | --- |
+| `core/` | Planning, agent graph construction, critic loop, and run events | Python, LangGraph |
+| `api/` | Auth, multi-tenant API, persistence, streaming, and job dispatch | FastAPI, SQLAlchemy, Redis, Celery |
+| `web/` | Run console, live workflow view, usage, and admin settings | Next.js, React, TypeScript |
+| `cli/` | Terminal entry point for orchestration runs | Python |
+| `tests/` | Offline backend tests with SQLite and mock model | pytest |
+
+## Get started
+
+### Requirements
+
+- Python 3.12+
+- Node.js 24+
+- PowerShell 7 for the local development launcher
+
+Install the dependencies from the repository root:
 
 ```powershell
 python -m pip install -r requirements.txt pytest
 npm.cmd --prefix web ci
 ```
 
-From the repository root, run each service in its own PowerShell 7 terminal.
+Open two PowerShell terminals and start the API and web app:
 
 ```powershell
 pwsh -File scripts/dev.ps1 api
+```
+
+```powershell
 pwsh -File scripts/dev.ps1 web
 ```
 
-Open the [dashboard](http://localhost:3000/signup) and continue with Google or create a workspace using a test email and a password of at least eight characters. Firebase authorizes the `localhost` hostname for Google sign-in. Submit a task from **Runs** to see the run trace. The launcher uses a separate SQLite database in `.local/` and a deterministic mock model. Built-in email/password sign-in and mock runs work offline. The backend exposes [API docs](http://127.0.0.1:8000/docs) and a [readiness check](http://127.0.0.1:8000/ready).
+Open [Synapse](http://localhost:3000/signup), create a workspace, then submit a
+task from **Runs**. The local launcher uses SQLite and a deterministic mock
+model. Email/password login and mock runs work without external credentials.
+Google sign-in requires Firebase configuration for the local hostname.
 
-Run `python -m pytest tests -q` and `npm.cmd --prefix web run build` to check the backend and frontend.
+Useful local endpoints:
 
-## Authentication
+| Service | URL |
+| --- | --- |
+| Dashboard | <http://localhost:3000> |
+| API documentation | <http://127.0.0.1:8000/docs> |
+| API readiness | <http://127.0.0.1:8000/ready> |
 
-The web UI supports built-in email/password sign-in, Google sign-in, and invite
-flows. To configure Google sign-in for a deployed environment, enable the Google
-provider in Firebase and authorize the frontend hostname. Then set `FIREBASE_PROJECT_ID` on the
-API and the four `NEXT_PUBLIC_FIREBASE_*` variables in `web/.env.local.example`
-on the web build. The frontend exchanges the Firebase ID token for a Synapse JWT via
-`POST /api/v1/auth/firebase`, which verifies the token server-side (RS256
-against Google's public-key metadata, no service account needed) and
-auto-provisions an organization + admin on first sign-in. Invite codes let a
-new sign-up join an existing team. Set `NEXT_PUBLIC_FIREBASE_PASSWORD_ENABLED=false`
-to keep Synapse password sign-in alongside Google.
+### Run checks
 
-- REST calls: browser → Next.js proxy (httpOnly cookie → `Authorization`
-  header) → API.
-- WebSocket: the browser uses the same HTTP-only session cookie. The API checks
-  the browser's origin against `FRONTEND_URL`. Non-browser clients can send a
-  bearer token using the `token` query parameter.
-- The API's own password login/signup endpoints remain available for CLI / CI
-  usage.
+```powershell
+python -m pytest tests -v
+npm.cmd --prefix web run typecheck
+npm.cmd --prefix web run build
+```
 
-## Run lifecycle & streaming
+These checks also run in GitHub Actions for pushes to `main` and pull requests.
 
-Every event is persisted to the `events` table (authoritative for replay) and
-published to Redis (`synapse:run:{run_id}`) as a fast path. A late-joining
-WebSocket client is backfilled from the DB with exponential-backoff auto-reconnect,
-recovering missed messages by polling — two delivery channels, one source of truth.
+## Configuration
 
-## Features & Capabilities
+The local launcher defaults to mock model responses. To use live model output,
+configure `GROQ_API_KEY`. To enable Google sign-in, enable the Google provider
+in Firebase, authorize the frontend hostname, and configure `FIREBASE_PROJECT_ID`
+for the API plus the `NEXT_PUBLIC_FIREBASE_*` values for the web build.
 
-- **Self-Architecting Agent Swarm**: Meta-planner dynamically designs a bespoke LangGraph DAG per task.
-- **Critic Feedback Loop**: Validates outputs and triggers intelligent team re-architecting on failure.
-- **Production Database Architecture**: Fully backed by SQLAlchemy models (`Organization`, `User`, `ApiKey`, `Run`, `Iteration`, `AgentExecution`, `Event`, `Invite`) supporting PostgreSQL in production and WAL-mode SQLite in development/tests.
-- **Trace Export**: Download complete orchestration run histories and decision traces as structured JSON (`GET /api/v1/runs/{id}/export`).
-- **Live Real-Time Streaming**: Resilient WebSocket stream with automatic exponential-backoff reconnect and historical event backfilling.
-- **Enterprise Multi-Tenancy**: Org isolation, rate limiting (Redis/in-process fallback), API keys, and invite codes.
-- **WCAG 2.2 AA Accessibility**: Full keyboard navigation, screen-reader labels, compliant color contrast, and instant feedback states.
+The frontend exchanges a Firebase ID token for a Synapse session through
+`POST /api/v1/auth/firebase`; the API verifies the token and provisions an
+organization and admin for a first-time user. Email/password endpoints remain
+available for the web app and CLI/CI clients.
 
-## Docker verification
+## Deployment
 
-`docker compose --env-file .env.example up --build -d --wait` runs Next.js,
-FastAPI, Celery, PostgreSQL, and Redis. Open [the dashboard](http://localhost:3000/signup)
-and submit a run. Check [API readiness](http://localhost:8000/ready) and use
-`docker compose logs -f api worker web` to follow execution. Stop the stack
-with `docker compose down`.
+### Vercel
 
-## Deploy on Vercel
+Use the repository root as the project root and configure the Vercel Services
+preset. The deployment uses the checked-in `vercel.toml` to connect the Next.js
+frontend, FastAPI API, and Vercel Queues worker.
 
-Use the repository root as the Vercel project root and select the **Services**
-framework preset. The checked-in `vercel.toml` serves Next.js and binds the
-FastAPI service through an internal URL. The dashboard polls for persisted run
-events on Vercel. The Python worker runs through Vercel Queues.
+Configure a PostgreSQL database, a unique `JWT_SECRET` of at least 32
+characters, and Vercel OIDC for queue publishing. Add `GROQ_API_KEY` for live
+model responses; without it, the mock model is used. Add the Firebase settings
+if Google sign-in is required. Configure production values before deploying:
 
-- Set `DATABASE_URL` to a PostgreSQL connection string from your chosen provider.
-  A Vercel integration can supply it as `POSTGRES_URL` instead.
-- Add a unique, sensitive `JWT_SECRET` with at least 32 characters and keep
-  Vercel OIDC enabled for the queue publisher.
-- Add `GROQ_API_KEY` if you want live model output. A deployment without a model
-  key uses the deterministic mock.
+```bash
+vercel deploy --prod
+```
 
-Add the variables to the Production environment before deploying with
-`vercel deploy --prod`. Check `/ready`, then create a workspace and submit a run
-from the dashboard. Configure a separate database and signing secret for
-preview deployments if you want previews to run end to end.
+After deployment, check `/ready`, create a workspace, and submit a run.
 
-## Public Docker deployment
+### Docker
 
-Deploy to a Docker host with ports 80 and 443 open. Point the intended hostname
-at that host. Caddy serves HTTPS and forwards WebSockets on the same hostname.
-The application, database, and queue have no public service ports of their own.
+For a public Docker deployment, start with `.env.production.example`, set a
+domain and unique secrets, then run:
 
-1. Copy `.env.production.example` to `.env.production`.
-2. Set `SYNAPSE_DOMAIN` to the hostname. Generate a separate random value for
-   each of `JWT_SECRET` and `POSTGRES_PASSWORD` using `openssl rand -hex 32`.
-3. Set `GROQ_API_KEY` if the workspace should use the live model. An empty key
-   selects the mock model. Configure Firebase only if the workspace needs it.
-4. Start the services and check their status.
+```bash
+docker compose --env-file .env.production \
+  -f docker-compose.yml -f compose.production.yml up --build -d --wait
+```
 
-   ```bash
-   docker compose --env-file .env.production -f docker-compose.yml -f compose.production.yml up --build -d --wait
-   docker compose --env-file .env.production -f docker-compose.yml -f compose.production.yml ps
-   ```
+Caddy provides HTTPS and WebSocket routing. Check the deployed `/ready` route
+and submit a test run from `/signup`.
 
-5. Open `https://<hostname>/ready`, then create a test workspace at
-   `https://<hostname>/signup`. Submit a run and verify its trace, usage, and
-   JSON export. Back up PostgreSQL and load-test before onboarding users.
+## Contributing and license
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the local
+setup, checks, and pull request guidelines. Synapse is released under the
+[MIT License](LICENSE).
