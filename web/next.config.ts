@@ -5,7 +5,9 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   experimental: { agentUpgrade: false },
   outputFileTracingRoot: __dirname,
-  output: "standalone",
+  // Vercel packages Next.js assets itself. Standalone output is used by the
+  // Docker image, where public/ is copied into the runtime stage separately.
+  output: process.env.VERCEL === "1" ? undefined : "standalone",
   env: {
     NEXT_PUBLIC_RUN_TRANSPORT: process.env.NEXT_PUBLIC_RUN_TRANSPORT ?? (process.env.VERCEL === "1" ? "poll" : "websocket"),
   },
