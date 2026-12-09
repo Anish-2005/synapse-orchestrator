@@ -8,7 +8,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="auth-shell">
       <aside className="auth-art" aria-hidden="true">
-        <Image src="/auth-workflow-cover.png" alt="" fill priority sizes="(max-width: 820px) 100vw, 46vw" />
+        <Image src="/synapse-flow-hero-v2.png" alt="" fill priority sizes="(max-width: 820px) 100vw, 46vw" />
       </aside>
       <section className="auth-panel">
         <header className="auth-topbar">
