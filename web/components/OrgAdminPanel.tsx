@@ -5,9 +5,11 @@ import { useState } from "react";
 import { clientFetch } from "@/lib/client";
 import { asUtcTimestamp } from "@/lib/date";
 import type { ApiKeyCreatedOut, ApiKeyOut, InviteOut, OrgOut } from "@/lib/types";
+import { EmptyState } from "./EmptyState";
 import { NumberControl } from "./NumberControl";
 import { SelectControl } from "./SelectControl";
 import { IconCheck, IconCopy, IconKey } from "./icons";
+import { IconUsers } from "./icons";
 
 interface OrgAdminPanelProps {
   org: OrgOut;
@@ -236,7 +238,8 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
         </div>
 
         {activeInvites.length === 0 ? (
-          <p className="org-empty">No active invites.</p>
+          <EmptyState layout="inline" icon={<IconUsers />} title="No active invitations"
+            description="New invites appear here after you create them." />
         ) : (
           <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable active team invites">
             <table className="table" aria-label="Active team invites">
@@ -319,7 +322,8 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
         )}
 
         {keys.length === 0 ? (
-          <p className="org-empty">No API keys.</p>
+          <EmptyState layout="inline" icon={<IconKey />} title="No API keys"
+            description="Create a key to connect tools and services to this workspace." />
         ) : (
           <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable workspace API keys">
             <table className="table" aria-label="Workspace API keys">

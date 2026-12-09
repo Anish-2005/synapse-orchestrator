@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 
+import { EmptyState } from "./EmptyState";
 import { formatCost, formatTokens } from "./StatusBadge";
-import { IconArrowRight } from "./icons";
+import { IconActivity, IconArrowRight, IconCoins, IconCpu } from "./icons";
 
 export interface UsageDay {
   date: string;
@@ -19,9 +20,12 @@ function formatChartCost(cost: number) {
 }
 
 const metrics = [
-  { key: "runs", label: "Runs", format: (n: number) => n.toLocaleString("en"), empty: "No runs in this period" },
-  { key: "tokens", label: "Tokens", format: formatTokens, empty: "No token usage in this period" },
-  { key: "cost", label: "Spend", format: formatChartCost, empty: "No spend in this period" },
+  { key: "runs", label: "Runs", format: (n: number) => n.toLocaleString("en"), icon: IconActivity,
+    empty: "No runs in this period", description: "Choose a wider date range or start a run to record activity." },
+  { key: "tokens", label: "Tokens", format: formatTokens, icon: IconCpu,
+    empty: "No tokens recorded", description: "Token counts appear when a model reports usage for a run." },
+  { key: "cost", label: "Spend", format: formatChartCost, icon: IconCoins,
+    empty: "No spend recorded", description: "This period has no recorded model charges." },
 ] as const;
 
 const PLOT_WIDTH = 720;
@@ -42,6 +46,7 @@ export function UsageActivity({ daily, hasRuns, pending }: { daily: UsageDay[]; 
   const [hovered, setHovered] = useState<string | null>(null);
   const barRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const metric = metrics.find(({ key }) => key === metricKey) ?? metrics[0];
+  const emptyMetric = hasRuns ? metric : metrics[0];
   const latest = daily.map((day) => day[metricKey] > 0).lastIndexOf(true);
   const selectedIndex = daily.findIndex(({ date }) => date === selected);
   const hoveredIndex = daily.findIndex(({ date }) => date === hovered);
@@ -122,10 +127,9 @@ export function UsageActivity({ daily, hasRuns, pending }: { daily: UsageDay[]; 
           </div>
         </div>
       </div> : (
-        <div className="activity-empty">
-          <p>{!hasRuns ? "No runs in this period" : metric.empty}</p>
-          {!hasRuns && <Link href="/runs#task-input" className="link">Start a run <IconArrowRight width={14} height={14} /></Link>}
-        </div>
+        <EmptyState icon={<emptyMetric.icon />} title={emptyMetric.empty} description={emptyMetric.description}>
+          {!hasRuns && <Link href="/runs#task-input" className="btn small">Go to new run <IconArrowRight width={14} height={14} /></Link>}
+        </EmptyState>
       )}
 
       <details className="activity-data" hidden={!hasRuns}>

@@ -2,6 +2,8 @@
 
 import { useSearchParams } from "next/navigation";
 
+import { EmptyState } from "@/components/EmptyState";
+import { IconCheckCircle, IconCpu } from "@/components/icons";
 import { PageHeading } from "@/components/PageHeading";
 import { StatusBadge, formatCost, formatTokens } from "@/components/StatusBadge";
 import { UsageActivity } from "@/components/UsageActivity";
@@ -83,11 +85,14 @@ export function UsageDashboard({ initialUsage }: { initialUsage: UsageSummaryOut
 
       <UsageActivity daily={daily} hasRuns={runs > 0} pending={pending} />
 
-      {runs > 0 && <div className="usage-breakdown" aria-busy={pending}>
+      <div className="usage-breakdown" aria-busy={pending}>
         <section className="usage-section">
           <header><h2>Model usage</h2></header>
           {usage.per_model.length === 0 ? (
-            <p className="usage-section-empty">Model totals will appear once a run is recorded.</p>
+            <div className="usage-section-empty">
+              <EmptyState layout="inline" icon={<IconCpu />} title="No model usage recorded"
+                description="Model totals appear when a run records which model it used." />
+            </div>
           ) : (
             <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable model usage">
               <table className="table" aria-label="Usage by model">
@@ -106,7 +111,10 @@ export function UsageDashboard({ initialUsage }: { initialUsage: UsageSummaryOut
         <section className="usage-section">
           <header><h2>Run outcomes</h2></header>
           {usage.per_status.length === 0 ? (
-            <p className="usage-section-empty">Run statuses will appear here as work progresses.</p>
+            <div className="usage-section-empty">
+              <EmptyState layout="inline" icon={<IconCheckCircle />} title="No outcomes recorded"
+                description="Check again after runs update their status." />
+            </div>
           ) : (
             <ul className="outcome-list">
               {[...usage.per_status].sort((a, b) => b.runs - a.runs).map((entry) => {
@@ -122,7 +130,7 @@ export function UsageDashboard({ initialUsage }: { initialUsage: UsageSummaryOut
             </ul>
           )}
         </section>
-      </div>}
+      </div>
     </div>
   );
 }

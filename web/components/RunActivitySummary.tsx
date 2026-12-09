@@ -1,7 +1,8 @@
 import Link from "next/link";
 
 import type { UsageSummaryOut } from "@/lib/types";
-import { IconArrowRight } from "./icons";
+import { EmptyState } from "./EmptyState";
+import { IconActivity, IconArrowRight } from "./icons";
 
 const DAYS = 14;
 const CHART_WIDTH = 280;
@@ -48,7 +49,7 @@ export function RunActivitySummary({ usage }: { usage: UsageSummaryOut }) {
                 </svg>
                 <span className="run-signal-caption">Daily runs · last 14 days</span>
               </>
-            ) : <span className="run-signal-caption">No runs in the last 14 days.</span>}
+            ) : <span className="run-signal-caption">No activity in the last 14 days.</span>}
           </div>
           <dl>
             {values.map(([label, value]) => (
@@ -56,7 +57,7 @@ export function RunActivitySummary({ usage }: { usage: UsageSummaryOut }) {
             ))}
           </dl>
         </>
-      ) : <p className="run-strip-empty">No runs in the last 30 days.</p>}
+      ) : <EmptyState layout="inline" icon={<IconActivity />} title="No recent runs" description="This workspace has no runs in the last 30 days." />}
     </section>
   );
 }

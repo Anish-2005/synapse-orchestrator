@@ -5,6 +5,8 @@ import { PageHeading } from "@/components/PageHeading";
 import { ApiError, fetchApiKeys, fetchInvites, fetchOrg } from "@/lib/server";
 import { asUtcTimestamp } from "@/lib/date";
 import type { ApiKeyOut, InviteOut, OrgOut } from "@/lib/types";
+import { EmptyState } from "@/components/EmptyState";
+import { IconUsers } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Settings" };
@@ -55,8 +57,12 @@ export default async function OrgPage() {
               <h2 id="members-heading">Members</h2>
               <span className="org-section-count">{org.members.length} {org.members.length === 1 ? "member" : "members"}</span>
             </div>
-            <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable workspace members">
-              <table className="table" aria-label="Workspace members">
+            {org.members.length === 0 ? (
+              <EmptyState layout="inline" icon={<IconUsers />} title="No members yet"
+                description="Team members appear here after they accept a workspace invite." />
+            ) : (
+              <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable workspace members">
+                <table className="table" aria-label="Workspace members">
                 <thead>
                   <tr>
                     <th>Member</th>
@@ -92,8 +98,9 @@ export default async function OrgPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+                </table>
+              </div>
+            )}
           </section>
         </div>
       </div>

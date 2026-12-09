@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { IconArrowRight, IconRefresh, IconSearch, IconX } from "./icons";
+import { EmptyState } from "./EmptyState";
+import { IconActivity, IconAlert, IconArrowRight, IconRefresh, IconSearch, IconX } from "./icons";
 import { SelectControl } from "./SelectControl";
 import { PassedBadge, StatusBadge, formatCost, formatRel, formatTokens } from "./StatusBadge";
 import type { RunListOut } from "@/lib/types";
@@ -106,18 +107,24 @@ export function RunList({ initialData, initialUrl }: { initialData: RunListOut; 
         </form>
       </div>
 
-      {error && <p className="error history-error" role="alert">Couldn’t update run history. Use Refresh to try again.</p>}
+      {error && runs.length > 0 && <p className="error history-error" role="alert">Couldn’t update run history. Use Refresh to try again.</p>}
       {runs.length === 0 ? (
         <div className="history-empty" aria-busy={pending}>
-          <p>{pending ? "Updating results" : error ? "Run history unavailable" : filtered ? "No matching runs" : "No runs yet"}</p>
-          {!pending && !error && (filtered ? (
-            <>
-              <span>Try another status or search term.</span>
-              <button type="button" className="link history-empty-action" onClick={() => pushViewUrl("/runs")}>Clear filters</button>
-            </>
+          {pending ? (
+            <EmptyState icon={<span className="spinner" />} title="Updating run history" />
+          ) : error ? (
+            <EmptyState icon={<IconAlert />} title="Run history couldn’t load" description="Refresh the list to try again.">
+              <button type="button" className="btn small" onClick={refresh}><IconRefresh width={14} height={14} /> Try again</button>
+            </EmptyState>
+          ) : filtered ? (
+            <EmptyState icon={<IconSearch />} title="No matching runs" description="Change the status or search term to broaden your results.">
+              <button type="button" className="btn small" onClick={() => pushViewUrl("/runs")}>Clear filters</button>
+            </EmptyState>
           ) : (
-            <a href="#task-input" className="link history-empty-action">Start a run <IconArrowRight width={14} height={14} /></a>
-          ))}
+            <EmptyState icon={<IconActivity />} title="No runs yet" description="Start your first run to track its progress and review the results here.">
+              <a href="#task-input" className="btn small">Go to new run <IconArrowRight width={14} height={14} /></a>
+            </EmptyState>
+          )}
         </div>
       ) : view === "cards" ? (
         <div className="run-cards-grid" aria-busy={pending}>

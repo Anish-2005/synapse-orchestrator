@@ -12,11 +12,13 @@ import { CopyButton } from "@/components/CopyButton";
 import { clientFetch } from "@/lib/client";
 import type { IterationOut, RunDetailOut, SynapseEvent } from "@/lib/types";
 import { useRunStream } from "@/lib/useRunStream";
-import { IconActivity, IconClock, IconSquare } from "./icons";
+import { IconActivity, IconClock, IconGitBranch, IconLayers, IconSquare } from "./icons";
 
 const RunGraph = dynamic(() => import("@/components/RunGraph").then((m) => m.RunGraph), {
   ssr: false,
-  loading: () => <div className="graph-placeholder">Loading graph…</div>,
+  loading: () => <div className="graph-placeholder" role="status">
+    <EmptyState icon={<span className="spinner" />} title="Loading workflow" />
+  </div>,
 });
 
 const ACTIVE = ["queued", "running"];
@@ -128,15 +130,13 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
   const plan = selectedIteration?.plan ?? null;
   const statuses = statusesFor(events, selected);
 
+  const iterationEvents = useMemo(() => events.filter((e) => (e.payload.iteration ?? 1) === selected), [events, selected]);
   const filteredEvents = useMemo(() => {
-    let list = events.filter((e) => (e.payload.iteration ?? 1) === selected);
-    if (eventCategory === "agents") {
-      list = list.filter((e) => e.type.startsWith("agent."));
-    } else if (eventCategory === "verdicts") {
-      list = list.filter((e) => e.type.startsWith("critic.") || e.type.startsWith("iteration."));
-    }
-    return list;
-  }, [events, selected, eventCategory]);
+    if (eventCategory === "agents") return iterationEvents.filter((e) => e.type.startsWith("agent."));
+    if (eventCategory === "verdicts") return iterationEvents.filter((e) => e.type.startsWith("critic.") || e.type.startsWith("iteration."));
+    return iterationEvents;
+  }, [iterationEvents, eventCategory]);
+  const eventsFilteredOut = iterationEvents.length > 0 && filteredEvents.length === 0;
 
   const cancel = async () => {
     if (!confirmCancel) {
@@ -194,21 +194,20 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
             </div>
           )}
 
-          {plan ? (
-            <>
-              <div className="graph-stage">
-                <RunGraph plan={plan} statuses={statuses} />
-              </div>
-              {plan.reasoning && (
-                <div className="plan-reasoning-callout">
-                  <span className="plan-reasoning-tag">Planner reasoning</span>
-                  <span className="plan-reasoning-text">{plan.reasoning}</span>
-                </div>
-              )}
-            </>
+          {plan?.agents.length ? (
+            <div className="graph-stage">
+              <RunGraph plan={plan} statuses={statuses} />
+            </div>
           ) : (
             <div className="graph-placeholder">
-              {isActive ? "Planning the agent team…" : "No plan recorded for this iteration."}
+              <EmptyState icon={<IconGitBranch />} title={isActive ? "Waiting for the workflow" : "No workflow recorded"}
+                description={isActive ? "The graph appears when the planner assigns agents." : "This iteration has no agent assignments to display."} />
+            </div>
+          )}
+          {plan?.reasoning && (
+            <div className="plan-reasoning-callout">
+              <span className="plan-reasoning-tag">Planner reasoning</span>
+              <span className="plan-reasoning-text">{plan.reasoning}</span>
             </div>
           )}
 
@@ -241,17 +240,20 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
             </div>
           )}
         </section>
-        {run.final_report && (
-          <section className="card output-card">
-            <div className="card-head">
-              <h2 className="card-title">Final report</h2>
-              <CopyButton text={run.final_report} label="Copy" />
-            </div>
+        <section className="card output-card">
+          <div className="card-head">
+            <h2 className="card-title">Final report</h2>
+            {run.final_report && <CopyButton text={run.final_report} label="Copy" />}
+          </div>
+          {run.final_report ? (
             <div className="output-body">
               <ReportContent text={run.final_report} />
             </div>
-          </section>
-        )}
+          ) : (
+            <EmptyState layout="inline" icon={<IconLayers />} title={isActive ? "Report pending" : "No report recorded"}
+              description={isActive ? "The final report will appear here when it’s ready." : "There’s no final output available for this run."} />
+          )}
+        </section>
       </div>
       <aside className="run-inspector" aria-label="Run inspection">
         <section className="card event-card">
@@ -263,7 +265,8 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
             </div>
           </div>
           {liveIterations.length === 0 ? (
-            <EmptyState icon={<IconActivity />} title="No reviews yet" description={isActive ? "A review appears after the first iteration." : "No review was recorded for this run."} />
+            <EmptyState icon={<IconActivity />} title={isActive ? "Waiting for the first review" : "No reviews recorded"}
+              description={isActive ? "The critic’s feedback appears after the first review." : "There’s no critic feedback available for this run."} />
           ) : (
             <div className="verdict-list">
               {liveIterations.map((i) => (
@@ -313,7 +316,10 @@ export function LiveRunView({ run }: { run: RunDetailOut }) {
             </div>
           </div>
           {filteredEvents.length === 0 ? (
-            <EmptyState icon={<IconClock />} title="No events to show" description="Events for the selected iteration and filter will appear here." />
+            <EmptyState icon={<IconClock />} title={eventsFilteredOut ? "No matching events" : "No events recorded"}
+              description={eventsFilteredOut ? "Choose another event type to see activity." : "This iteration has no timeline entries yet."}>
+              {eventsFilteredOut && <button type="button" className="btn small" onClick={() => setEventCategory("all")}>Show all events</button>}
+            </EmptyState>
           ) : (
             <ol className="timeline">
               {filteredEvents.map((e) => (

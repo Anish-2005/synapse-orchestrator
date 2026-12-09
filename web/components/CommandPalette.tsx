@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { EmptyState } from "./EmptyState";
 import { IconActivity, IconChart, IconLayers, IconPlus, IconSearch, IconSettings, IconX } from "./icons";
 
 const commands = [
@@ -98,7 +99,7 @@ export function CommandPalette({ canManage }: { canManage: boolean }) {
                 aria-label="Search pages and actions"
                 role="combobox"
                 aria-controls="command-results"
-                aria-expanded="true"
+                aria-expanded={results.length > 0}
                 aria-activedescendant={results[index] ? `command-${results[index].id}` : undefined}
                 value={search}
                 onChange={(event) => { setSearch(event.target.value); setIndex(0); }}
@@ -118,8 +119,8 @@ export function CommandPalette({ canManage }: { canManage: boolean }) {
               <IconX width={18} height={18} />
             </button>
           </div>
-          <div className="command-results" id="command-results" role="listbox" aria-label="Commands">
-            {results.length ? results.map((item, position) => (
+          <div className="command-results" id="command-results" role="listbox" aria-label="Commands" hidden={results.length === 0}>
+            {results.map((item, position) => (
               <button
                 key={item.id}
                 id={`command-${item.id}`}
@@ -134,7 +135,11 @@ export function CommandPalette({ canManage }: { canManage: boolean }) {
                 <span className="command-icon"><item.icon width={18} height={18} /></span>
                 <span><strong>{item.label}</strong><span>{item.description}</span></span>
               </button>
-            )) : <p className="command-empty" role="status">No matching commands</p>}
+            ))}
+          </div>
+          <div role="status">
+            {results.length === 0 && <EmptyState layout="inline" icon={<IconSearch />} title="No matching commands"
+              description="Try a page name, such as Runs or Usage." />}
           </div>
           <div className="command-footer"><span><kbd>↑</kbd> <kbd>↓</kbd> Navigate</span><span><kbd>Enter</kbd> Open</span><span><kbd>Esc</kbd> Close</span></div>
         </div>

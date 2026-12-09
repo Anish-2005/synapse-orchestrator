@@ -145,19 +145,6 @@
   font-size: 13px;
 }
 .history-empty p { color: var(--text); font-size: 14px; font-weight: 640; }
-.history-empty-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 28px;
-  padding: 2px 5px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  font-size: 12px;
-}
-.history-empty-action:hover { background: var(--surface-hover); }
 .history-pagination { padding: 8px 17px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
 
 .history-table .table { min-width: 705px; }
