@@ -31,12 +31,11 @@
 .auth-sub { color: var(--text-dim); font-size: 14px; margin-top: 10px; }
 .auth-field { display: grid; align-content: start; gap: 6px; min-width: 0; }
 .auth-field > label { font-weight: 620; font-size: 13px; }
-.auth-field input { width: 100%; height: 43px; }
+.auth-field { --control-size: 44px; }
+.auth-field > input { width: 100%; }
 .auth-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
 .field-hint { color: var(--muted); font-weight: 450; font-size: 11px; }
-.password-control { position: relative; }
-.password-control input { padding-right: 46px; }
-.password-control > button { position: absolute; inset: 4px 4px auto auto; }
+.password-control { padding-inline-end: 5px; }
 .auth-card > .btn { min-height: 43px; }
 .auth-switch { color: var(--muted); text-align: center; font-size: 13px; margin-top: 8px; }
 .auth-separator { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; }
@@ -59,8 +58,9 @@
 .org-field { min-width: 0; display: grid; align-content: start; gap: 5px; }
 .org-field-label { font-size: 12px; font-weight: 620; }
 .org-field-input { width: 100%; }
-.org-invite-actions, .org-key-form { display: flex; align-items: center; gap: 7px; min-width: 0; }
-.org-invite-actions select, .org-key-form input { min-height: 34px; padding: 5px 8px; font-size: 12px; }
+.org-invite-actions, .org-key-form { --control-size: 34px; display: flex; align-items: center; gap: 7px; min-width: 0; }
+.org-invite-actions select, .org-key-form input { padding-block: 5px; padding-inline-start: 9px; font-size: 12px; }
+.org-invite-actions .select-control { min-width: 102px; }
 .org-key-form input { width: 145px; }
 .org-invite-actions .btn, .org-key-form .btn { white-space: nowrap; }
 .org-error-banner { margin: 10px var(--org-gutter) 0; }

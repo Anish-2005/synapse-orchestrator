@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { IconMoon, IconSun } from "./icons";
+import { IconMoon } from "./icons";
 
 export function ThemeToggle({ labelled = false }: { labelled?: boolean }) {
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -11,7 +11,6 @@ export function ThemeToggle({ labelled = false }: { labelled?: boolean }) {
   }, []);
 
   const next = theme === "light" ? "dark" : "light";
-  const label = `Switch to ${next} theme`;
 
   function toggle() {
     document.documentElement.dataset.theme = next;
@@ -24,10 +23,11 @@ export function ThemeToggle({ labelled = false }: { labelled?: boolean }) {
   }
 
   return (
-    <button type="button" className={labelled ? "workspace-menu-action" : "btn icon ghost theme-toggle"}
-      title={labelled ? undefined : label} aria-label={label} onClick={toggle}>
-      {theme === "dark" ? <IconSun width={18} height={18} /> : <IconMoon width={18} height={18} />}
-      {labelled && label}
+    <button type="button" className={labelled ? "workspace-menu-action theme-toggle" : "btn ghost theme-toggle"}
+      role="switch" aria-checked={theme === "dark"} aria-label="Dark mode" title={labelled ? undefined : "Dark mode"} onClick={toggle}>
+      <IconMoon width={16} height={16} />
+      {labelled && <span>Dark mode</span>}
+      <span className="theme-switch-track" aria-hidden="true" />
     </button>
   );
 }

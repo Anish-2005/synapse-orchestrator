@@ -93,11 +93,11 @@ export default function SignupPage() {
       </div>
       <div className="auth-field">
         <label htmlFor="auth-password">Password</label>
-        <div className="password-control">
+        <div className="control-frame password-control">
           <input id="auth-password" type={show ? "text" : "password"} value={password}
             onChange={(e) => setPassword(e.target.value)} autoComplete="new-password"
             minLength={minimumPasswordLength} maxLength={128} aria-describedby="password-hint" required />
-          <button type="button" className="btn ghost icon" aria-controls="auth-password"
+          <button type="button" className="control-action" aria-controls="auth-password"
             aria-label={show ? "Hide password" : "Show password"} onClick={() => setShow((value) => !value)}>
             {show ? <IconEyeOff width={16} height={16} /> : <IconEye width={16} height={16} />}
           </button>

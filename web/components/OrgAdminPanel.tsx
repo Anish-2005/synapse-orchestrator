@@ -5,6 +5,8 @@ import { useState } from "react";
 import { clientFetch } from "@/lib/client";
 import { asUtcTimestamp } from "@/lib/date";
 import type { ApiKeyCreatedOut, ApiKeyOut, InviteOut, OrgOut } from "@/lib/types";
+import { NumberControl } from "./NumberControl";
+import { SelectControl } from "./SelectControl";
 import { IconCheck, IconCopy, IconKey } from "./icons";
 
 interface OrgAdminPanelProps {
@@ -193,30 +195,26 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
           </div>
           <div className="org-field">
             <label htmlFor="rate-limit-input" className="org-field-label">Requests per minute</label>
-            <input
+            <NumberControl
               id="rate-limit-input"
-              className="org-field-input"
-              type="number"
+              label="requests per minute"
               min={1}
               max={10000}
               value={rateLimit}
-              onChange={(e) => setRateLimit(e.target.value)}
+              onValueChange={setRateLimit}
               disabled={busy}
-              required
             />
           </div>
           <div className="org-field">
             <label htmlFor="max-concurrent-input" className="org-field-label">Max concurrent runs</label>
-            <input
+            <NumberControl
               id="max-concurrent-input"
-              className="org-field-input"
-              type="number"
+              label="max concurrent runs"
               min={1}
               max={100}
               value={maxConcurrent}
-              onChange={(e) => setMaxConcurrent(e.target.value)}
+              onValueChange={setMaxConcurrent}
               disabled={busy}
-              required
             />
           </div>
         </div>
@@ -227,10 +225,10 @@ export function OrgAdminPanel({ org, invites: initialInvites, keys: initialKeys 
           <h2 id="invites-heading">Team invites</h2>
           <form className="org-invite-actions" onSubmit={createInvite}>
             <label htmlFor="invite-role" className="sr-only">Invite role</label>
-            <select id="invite-role" value={inviteRole} onChange={(event) => setInviteRole(event.target.value)} disabled={creatingInvite}>
+            <SelectControl id="invite-role" value={inviteRole} onChange={(event) => setInviteRole(event.target.value)} disabled={creatingInvite}>
               <option value="member">Member</option>
               <option value="admin">Admin</option>
-            </select>
+            </SelectControl>
             <button type="submit" className="btn small" disabled={creatingInvite}>
               {creatingInvite ? "Creating…" : "Create invite"}
             </button>

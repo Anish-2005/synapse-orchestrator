@@ -124,6 +124,10 @@ export function IconX(p: IconProps) {
   );
 }
 
+export function IconMinus(p: IconProps) {
+  return <svg {...svg(p)}><path d="M5 12h14" /></svg>;
+}
+
 export function IconChevronDown(p: IconProps) {
   return (
     <svg {...svg(p)}>
