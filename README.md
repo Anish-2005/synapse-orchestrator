@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="web/app/icon.svg" width="76" height="76" alt="Synapse mark" />
+  <img src="app/icon.svg" width="76" height="76" alt="Synapse mark" />
   <h1>Synapse Orchestrator</h1>
   <p><strong>Agent teams that adapt to the task.</strong></p>
   <p>Describe an objective. Synapse assembles a purpose-built team of AI agents, runs their workflow, reviews the result, and redesigns the team when it needs another pass.</p>
@@ -67,8 +67,9 @@ repeating the same graph.
 | Area | Responsibility | Main technologies |
 | --- | --- | --- |
 | `core/` | Planning, agent graph construction, critic loop, and run events | Python, LangGraph |
-| `api/` | Auth, multi-tenant API, persistence, streaming, and job dispatch | FastAPI, SQLAlchemy, Redis, Celery |
-| `web/` | Run console, live workflow view, usage, and admin settings | Next.js, React, TypeScript |
+| `app/` | Run console, usage, admin settings, session routes, and the queue consumer | Next.js, React, TypeScript |
+| `synapse_api/` | Authentication, persistence, streaming, and orchestration jobs | FastAPI, SQLAlchemy, Redis, Celery |
+| `api/backend.py` | Vercel Python function that serves signed requests from Next.js | Python, FastAPI |
 | `cli/` | Terminal entry point for orchestration runs | Python |
 | `tests/` | Offline backend tests with SQLite and mock model | pytest |
 
@@ -84,7 +85,7 @@ Install the dependencies from the repository root:
 
 ```powershell
 python -m pip install -r requirements.txt pytest
-npm.cmd --prefix web ci
+npm.cmd ci
 ```
 
 Open two PowerShell terminals and start the API and web app:
@@ -114,8 +115,8 @@ Useful local endpoints:
 
 ```powershell
 python -m pytest tests -v
-npm.cmd --prefix web run typecheck
-npm.cmd --prefix web run build
+npm.cmd run typecheck
+npm.cmd run build
 ```
 
 These checks also run in GitHub Actions for pushes to `main` and pull requests.
@@ -136,20 +137,38 @@ available for the web app and CLI/CI clients.
 
 ### Vercel
 
-Use the repository root as the project root and configure the Vercel Services
-preset. The deployment uses the checked-in `vercel.toml` to connect the Next.js
-frontend, FastAPI API, and Vercel Queues worker.
+One Vercel project deploys the Next.js dashboard, FastAPI function, and managed
+queue consumer together. The dashboard uses the same domain for sign-in, run
+submission, and run updates. Vercel deployments poll for updates and use the
+`synapse-runs` queue to execute runs in the background.
 
-Configure a PostgreSQL database, a unique `JWT_SECRET` of at least 32
-characters, and Vercel OIDC for queue publishing. Add `GROQ_API_KEY` for live
-model responses; without it, the mock model is used. Add the Firebase settings
-if Google sign-in is required. Configure production values before deploying:
+1. Select **Next.js** as the Framework Preset and use the **repository root**.
+   If upgrading an existing project, change the preset from Services and
+   clear any old build, install, or output directory overrides. Keep Fluid
+   Compute and Vercel OIDC enabled and expose the system environment variables.
+2. Set `DATABASE_URL` to your PostgreSQL provider's `postgresql://` connection
+   string, or supply it as `POSTGRES_URL`. Set a unique `JWT_SECRET` of at
+   least 32 characters. Both runtimes use the same project variables.
+3. Add `GROQ_API_KEY` for live model responses. An empty key uses the
+   deterministic mock. For Google sign-in, set `FIREBASE_PROJECT_ID` and the
+   four `NEXT_PUBLIC_FIREBASE_*` values in [`.env.local.example`](.env.local.example),
+   enable the Google provider, and authorize the deployed hostname in Firebase.
+4. For protected previews, enable **Protection Bypass for Automation** in the
+   project settings so Next.js can call the Python function on the preview
+   URL. Using a separate preview database and signing secret keeps preview
+   runs isolated from production.
+
+Deploy the latest commit from the Vercel dashboard or run this command from
+the repository root:
 
 ```bash
 vercel deploy --prod
 ```
 
-After deployment, check `/ready`, create a workspace, and submit a run.
+After deployment, open `/ready` and confirm it returns `"status":"ready"`.
+Open `/login` to check the artwork and sign-in controls. Create a test
+workspace, submit a run, and wait for it to reach **Completed** in the
+dashboard. This exercises the backend, database, queue, and update polling.
 
 ### Docker
 

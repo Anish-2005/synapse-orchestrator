@@ -11,7 +11,7 @@ local launcher. From the repository root, install the dependencies:
 
 ```powershell
 python -m pip install -r requirements.txt pytest
-npm.cmd --prefix web ci
+npm.cmd ci
 ```
 
 Copy `.env.example` to `.env` if you need to change local configuration. Keep
@@ -31,8 +31,8 @@ Run the checks for the areas you changed:
 
 ```powershell
 python -m pytest tests -v
-npm.cmd --prefix web run typecheck
-npm.cmd --prefix web run build
+npm.cmd run typecheck
+npm.cmd run build
 ```
 
 For changes that affect both services, run all three checks. For interface
